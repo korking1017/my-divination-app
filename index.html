@@ -6,19 +6,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#8B4513">
-    <meta name="description" content="专业的六爻算卦PWA应用，提供详细的抛铜钱、排卦、解卦功能">
-    
+    <meta name="description" content="专业的六爻算卦应用，录入实掷铜钱结果，自动排卦解卦">
+
     <title>六爻算卦</title>
-    
-    <!-- PWA Manifest -->
+
     <link rel="manifest" href="manifest.json">
-    
-    <!-- iOS图标 -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-    
-    <!-- 样式 -->
+
     <style>
-        /* 基础样式 */
         :root {
             --primary: #8B4513;
             --primary-dark: #5D2906;
@@ -32,16 +27,13 @@
             --success: #4CAF50;
             --warning: #FF9800;
             --danger: #F44336;
+            --purple: #7B5EA7;
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             --border-radius: 20px;
         }
-        
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
             background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
@@ -51,866 +43,561 @@
             padding-bottom: calc(60px + env(safe-area-inset-bottom));
             min-height: 100vh;
         }
-        
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px 15px 80px;
-        }
-        
-        /* 头部样式 */
+
+        .container { max-width: 800px; margin: 0 auto; padding: 20px 15px 80px; }
+
+        /* 头部 */
         .app-header {
-            text-align: center;
-            padding: 20px 0;
-            margin-bottom: 20px;
+            text-align: center; padding: 20px 0; margin-bottom: 20px;
             border-bottom: 2px solid var(--primary);
         }
-        
         .app-header h1 {
-            font-size: 1.8rem;
-            color: var(--primary-dark);
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
+            font-size: 1.8rem; color: var(--primary-dark); margin-bottom: 10px;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
         }
-        
-        .yin, .yang {
-            font-size: 1.5rem;
-            display: inline-block;
-        }
-        
+        .yin, .yang { font-size: 1.5rem; display: inline-block; }
         .date-display {
-            font-size: 0.9rem;
-            color: var(--gray);
-            background: var(--light);
-            padding: 8px 15px;
-            border-radius: 20px;
-            display: inline-block;
-            border: 1px solid #ddd;
-            margin-top: 5px;
+            font-size: 0.85rem; color: var(--gray); background: var(--light);
+            padding: 8px 15px; border-radius: 20px; display: inline-block;
+            border: 1px solid #ddd; margin-top: 5px;
         }
-        
-        /* 主区域样式 */
+        .ganzhi-display {
+            font-size: 0.85rem; color: var(--primary-dark); background: rgba(139,69,19,0.08);
+            padding: 6px 14px; border-radius: 20px; display: inline-block; margin-top: 8px;
+            border: 1px dashed var(--secondary);
+        }
+
         .main-section {
-            background: white;
-            border-radius: var(--border-radius);
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: var(--shadow);
+            background: white; border-radius: var(--border-radius); padding: 25px;
+            margin-bottom: 20px; box-shadow: var(--shadow);
             border: 1px solid rgba(139, 69, 19, 0.1);
         }
-        
         .main-section h2 {
-            text-align: center;
-            color: var(--primary-dark);
-            margin-bottom: 20px;
-            font-size: 1.4rem;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 10px;
+            text-align: center; color: var(--primary-dark); margin-bottom: 20px;
+            font-size: 1.4rem; border-bottom: 1px solid #eee; padding-bottom: 10px;
         }
-        
-        /* 铜钱抛掷区 */
-        .coin-display {
-            text-align: center;
-            margin-bottom: 30px;
-            padding: 20px;
-            background: var(--light);
-            border-radius: 15px;
-            border: 2px dashed var(--secondary);
+        .section-hint {
+            font-size: 0.85rem; color: var(--gray); text-align: center; margin-bottom: 18px;
+            background: var(--light); padding: 10px 14px; border-radius: 10px; line-height: 1.7;
         }
-        
-        .coin-row {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-bottom: 20px;
+
+        /* ============ 录入区 ============ */
+        .input-mode-tabs {
+            display: flex; gap: 10px; margin-bottom: 18px;
         }
-        
-        .coin {
-            width: 80px;
-            height: 80px;
-            background: radial-gradient(circle at 30% 30%, #FFD700, #B8860B);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.5rem;
-            font-weight: bold;
-            color: var(--primary-dark);
-            box-shadow: 0 6px 12px rgba(139, 69, 19, 0.3);
-            border: 4px solid #DAA520;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            user-select: none;
+        .mode-tab {
+            flex: 1; padding: 12px 8px; border: 2px solid var(--secondary);
+            border-radius: 12px; background: white; color: var(--primary-dark);
+            font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.25s ease;
         }
-        
-        .coin.tossing {
-            animation: toss 0.8s ease-in-out;
+        .mode-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .yao-input-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+
+        .yao-input-row {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--light); border: 2px solid transparent;
+            border-radius: 14px; padding: 12px 14px; transition: all 0.25s ease;
         }
-        
-        @keyframes toss {
-            0%, 100% { transform: translateY(0) rotate(0deg); }
-            25% { transform: translateY(-30px) rotate(90deg); }
-            50% { transform: translateY(0) rotate(180deg); }
-            75% { transform: translateY(-15px) rotate(270deg); }
+        .yao-input-row.filled { border-color: var(--secondary); background: #fff8f0; }
+        .yao-input-row.active { border-color: var(--yang); box-shadow: 0 0 0 3px rgba(255,107,53,0.12); }
+
+        .yao-pos-label {
+            width: 58px; flex-shrink: 0; font-weight: 700; color: var(--primary-dark);
+            font-size: 0.95rem;
         }
-        
-        .coin-result {
-            font-size: 1.2rem;
-            color: var(--primary-dark);
-            font-weight: bold;
-            min-height: 30px;
-            margin-top: 10px;
+        .yao-pos-label .up { font-size: 0.7rem; color: var(--gray); display: block; font-weight: 400; }
+
+        .coin-picks { display: flex; gap: 8px; flex: 1; }
+
+        .coin-pick {
+            flex: 1; height: 46px; border: 2px solid #ddd; border-radius: 10px;
+            background: white; cursor: pointer; font-size: 1.3rem; font-weight: 700;
+            color: var(--gray); display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s ease; user-select: none;
         }
-        
-        /* 按钮样式 */
-        .controls {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 25px;
+        .coin-pick.yang { background: rgba(255,107,53,0.15); border-color: var(--yang); color: var(--yang); }
+        .coin-pick.yin  { background: rgba(74,144,226,0.15); border-color: var(--yin); color: var(--yin); }
+        .coin-pick:active { transform: scale(0.94); }
+
+        .yao-summary {
+            margin-left: 4px; font-size: 0.8rem; color: var(--gray);
+            width: 74px; flex-shrink: 0; text-align: right; font-weight: 600;
         }
-        
-        .btn {
-            flex: 1;
-            padding: 18px 10px;
-            border: none;
-            border-radius: 12px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
+        .yao-summary .yao-name { display: block; }
+        .yao-summary .yao-val { font-size: 1.3rem; color: var(--primary-dark); }
+
+        .yao-summary .yao-val.old-yang { color: var(--yang); }
+        .yao-summary .yao-val.old-yin  { color: var(--purple); }
+        .yao-summary .yao-val.shao-yang { color: #C77B30; }
+        .yao-summary .yao-val.shao-yin  { color: var(--yin); }
+
+        /* 快速输入 */
+        .quick-input-panel { display: none; }
+        .quick-input-panel.show { display: block; }
+
+        .quick-hint {
+            text-align: center; font-size: 0.85rem; color: var(--gray);
+            margin-bottom: 14px; line-height: 1.8;
         }
-        
-        .btn-toss {
-            background: linear-gradient(135deg, var(--yang), #FF8C42);
-            color: white;
-            box-shadow: 0 4px 8px rgba(255, 107, 53, 0.3);
+        .quick-hint code {
+            background: #f0f0f0; padding: 2px 7px; border-radius: 5px;
+            font-family: ui-monospace, Menlo, monospace; color: var(--primary-dark); font-size: 0.9rem;
         }
-        
-        .btn-reset {
-            background: linear-gradient(135deg, var(--yin), #6BA4E2);
-            color: white;
-            box-shadow: 0 4px 8px rgba(74, 144, 226, 0.3);
+        .quick-input-box {
+            width: 100%; padding: 16px; border: 2px solid var(--secondary); border-radius: 12px;
+            font-size: 1.5rem; text-align: center; letter-spacing: 8px; font-weight: 700;
+            font-family: ui-monospace, Menlo, monospace; color: var(--primary-dark);
+            background: var(--light); margin-bottom: 12px;
         }
-        
-        .btn:active {
-            transform: translateY(2px);
-        }
-        
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none !important;
-        }
-        
-        /* 进度条 */
-        .progress {
-            margin-top: 20px;
-        }
-        
-        .progress-bar {
-            height: 10px;
-            background: #eee;
-            border-radius: 5px;
-            overflow: hidden;
-            margin-bottom: 10px;
-        }
-        
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--yang), var(--yin));
-            width: 16.66%;
-            border-radius: 5px;
-            transition: width 0.5s ease;
-        }
-        
-        .progress-text {
-            text-align: center;
-            color: var(--gray);
-            font-size: 0.9rem;
-        }
-        
-        /* 卦象显示 */
-        .hexagram-container {
-            display: flex;
-            flex-direction: column;
-            gap: 25px;
-        }
-        
-        .hexagram-box {
-            background: var(--light);
-            border-radius: 15px;
-            padding: 20px;
-            border: 2px solid var(--secondary);
-        }
-        
-        .hexagram-box h3 {
-            text-align: center;
-            color: var(--primary-dark);
-            margin-bottom: 20px;
-            font-size: 1.3rem;
-        }
-        
-        .hexagram-display {
-            margin: 20px auto;
-            max-width: 300px;
-        }
-        
-        .yao-line {
-            height: 8px;
-            margin: 12px 0;
-            border-radius: 4px;
-            position: relative;
-        }
-        
-        .yao-yang {
-            background: var(--yang);
-            width: 100%;
-        }
-        
-        .yao-yin {
-            background: var(--yin);
-            width: 100%;
-        }
-        
-        .yao-yin:before, .yao-yin:after {
-            content: '';
-            position: absolute;
-            height: 100%;
-            width: 40%;
-            background: var(--light);
-            border-radius: 4px;
-        }
-        
-        .yao-yin:before { left: 10%; }
-        .yao-yin:after { right: 10%; }
-        
-        .yao-changing {
-            position: relative;
-            animation: pulse 2s infinite;
-        }
-        
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.7; }
-        }
-        
-        .hexagram-info {
-            text-align: center;
-            color: var(--primary-dark);
-            font-size: 1.1rem;
-            margin-top: 10px;
-        }
-        
-        .changing-yaos {
-            text-align: center;
-            color: var(--yang);
-            font-weight: bold;
-            font-size: 1.1rem;
-            margin-top: 20px;
-            padding: 10px;
-            background: rgba(255, 107, 53, 0.1);
-            border-radius: 10px;
-        }
-        
-        /* 排卦表格 */
-        .paigua-table-container {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            margin-top: 20px;
-        }
-        
-        .paigua-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-            min-width: 500px;
-        }
-        
-        .paigua-table th {
-            background: var(--primary);
-            color: white;
-            padding: 12px 8px;
-            text-align: center;
-            font-weight: 600;
-            position: sticky;
-            left: 0;
-            white-space: nowrap;
-        }
-        
-        .paigua-table td {
-            padding: 12px 8px;
-            text-align: center;
-            border-bottom: 1px solid #eee;
-        }
-        
-        .paigua-table tr:nth-child(even) {
-            background: rgba(139, 69, 19, 0.05);
-        }
-        
-        /* 解卦部分 */
-        .question-type {
-            margin-bottom: 20px;
-            text-align: center;
-        }
-        
-        .question-type label {
-            display: block;
-            margin-bottom: 8px;
-            color: var(--primary-dark);
-            font-weight: 600;
-        }
-        
-        .question-type select {
-            width: 100%;
-            max-width: 300px;
-            padding: 12px 20px;
-            border: 2px solid var(--primary);
-            border-radius: 10px;
-            font-size: 1rem;
-            background: white;
-            color: var(--dark);
-        }
-        
-        .gender-selection {
-            margin: 15px 0 25px;
-            text-align: center;
-        }
-        
-        .gender-options {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            margin-top: 10px;
-        }
-        
-        .gender-options label {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            cursor: pointer;
-        }
-        
-        .gender-options input[type="radio"] {
-            width: 18px;
-            height: 18px;
-        }
-        
-        .interpretation-content {
-            background: var(--light);
-            padding: 20px;
-            border-radius: 15px;
-            border: 1px solid #ddd;
-            margin-top: 20px;
-        }
-        
-        .interpretation-item {
-            margin-bottom: 25px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid rgba(139, 69, 19, 0.2);
-        }
-        
-        .interpretation-item:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-        }
-        
-        .interpretation-item h4 {
-            color: var(--primary-dark);
-            margin-bottom: 10px;
-            font-size: 1.1rem;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .interpretation-item p {
-            line-height: 1.8;
-            color: var(--dark);
-            white-space: pre-line;
-        }
-        
-        /* 历史记录 */
-        .history-list {
-            max-height: 300px;
-            overflow-y: auto;
-            border-radius: 10px;
-            border: 1px solid #ddd;
-        }
-        
-        .history-item {
-            background: var(--light);
-            padding: 15px;
-            border-bottom: 1px solid #eee;
-            cursor: pointer;
+        .quick-input-box:focus { outline: none; border-color: var(--yang); background: #fff; }
+
+        .quick-presets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 16px; }
+        .preset-chip {
+            padding: 8px 14px; border: 1px solid var(--secondary); border-radius: 20px;
+            background: white; color: var(--primary-dark); font-size: 0.85rem; cursor: pointer;
             transition: all 0.2s ease;
         }
-        
-        .history-item:hover {
-            background: rgba(139, 69, 19, 0.1);
+        .preset-chip:hover { background: var(--light); }
+
+        .coin-legend {
+            display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+            font-size: 0.8rem; color: var(--gray); margin-bottom: 18px;
         }
-        
-        .history-item:last-child {
-            border-bottom: none;
+        .coin-legend span { display: flex; align-items: center; gap: 5px; }
+        .legend-dot {
+            width: 16px; height: 16px; border-radius: 50%; display: inline-block;
+            font-size: 0.7rem; text-align: center; line-height: 16px; color: white;
         }
-        
-        .history-item-date {
-            font-size: 0.8rem;
-            color: var(--gray);
-            margin-bottom: 5px;
+
+        .controls { display: flex; gap: 15px; margin-bottom: 25px; }
+        .btn {
+            flex: 1; padding: 16px 10px; border: none; border-radius: 12px;
+            font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
         }
-        
-        .history-item-gua {
-            font-weight: bold;
-            color: var(--primary-dark);
+        .btn-primary { background: linear-gradient(135deg, var(--yang), #FF8C42); color: white; box-shadow: 0 4px 8px rgba(255,107,53,0.3); }
+        .btn-secondary { background: linear-gradient(135deg, var(--yin), #6BA4E2); color: white; box-shadow: 0 4px 8px rgba(74,144,226,0.3); }
+        .btn:active { transform: translateY(2px); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+
+        /* 进度 */
+        .progress { margin-top: 20px; }
+        .progress-bar { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; margin-bottom: 10px; }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, var(--yang), var(--yin));
+            width: 0%; border-radius: 5px; transition: width 0.4s ease;
         }
-        
-        .history-item-question {
-            font-size: 0.8rem;
-            color: var(--gray);
-            margin-top: 5px;
+        .progress-text { text-align: center; color: var(--gray); font-size: 0.9rem; }
+
+        /* 卦象 */
+        .hexagram-container { display: flex; flex-direction: column; gap: 25px; }
+        .hexagram-box { background: var(--light); border-radius: 15px; padding: 20px; border: 2px solid var(--secondary); }
+        .hexagram-box h3 { text-align: center; color: var(--primary-dark); margin-bottom: 20px; font-size: 1.3rem; }
+        .hexagram-display { margin: 20px auto; max-width: 300px; }
+        .yao-line { height: 9px; margin: 13px 0; border-radius: 4px; position: relative; }
+        .yao-yang { background: var(--yang); width: 100%; }
+        .yao-yin { background: var(--yin); width: 100%; }
+        .yao-yin:before, .yao-yin:after {
+            content: ''; position: absolute; height: 100%; width: 40%;
+            background: var(--light); border-radius: 4px;
         }
-        
-        .no-history {
-            text-align: center;
-            color: var(--gray);
-            padding: 40px 20px;
+        .yao-yin:before { left: 10%; }
+        .yao-yin:after { right: 10%; }
+        .yao-changing { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+        .yao-marker {
+            position: absolute; right: -46px; top: -6px; font-size: 0.75rem;
+            color: var(--primary-dark); font-weight: 700; white-space: nowrap;
         }
-        
+        .hexagram-info { text-align: center; color: var(--primary-dark); font-size: 1.05rem; margin-top: 10px; }
+        .changing-yaos {
+            text-align: center; color: var(--yang); font-weight: bold; font-size: 1.05rem;
+            margin-top: 20px; padding: 10px; background: rgba(255,107,53,0.1); border-radius: 10px;
+        }
+
+        /* 排卦表 */
+        .paigua-table-container { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 20px; }
+        .paigua-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 720px; }
+        .paigua-table th {
+            background: var(--primary); color: white; padding: 11px 6px; text-align: center;
+            font-weight: 600; white-space: nowrap; font-size: 0.8rem;
+        }
+        .paigua-table td { padding: 11px 6px; text-align: center; border-bottom: 1px solid #eee; }
+        .paigua-table tr:nth-child(even) { background: rgba(139, 69, 19, 0.05); }
+        .tag {
+            display: inline-block; padding: 1px 7px; border-radius: 10px;
+            font-size: 0.72rem; font-weight: 600; margin: 1px 0;
+        }
+        .tag-shi { background: var(--success); color: white; }
+        .tag-ying { background: var(--yin); color: white; }
+        .tag-kong { background: var(--warning); color: white; }
+        .tag-po { background: var(--danger); color: white; }
+        .tag-mu { background: var(--purple); color: white; }
+        .tag-an { background: #607D8B; color: white; }
+        .tag-hua { background: #00897B; color: white; }
+        .tag-wang { color: var(--success); font-weight: 700; }
+        .tag-shuai { color: var(--danger); font-weight: 700; }
+        .tag-ping { color: var(--gray); }
+
+        .sub-table-title {
+            font-size: 1rem; color: var(--primary-dark); margin: 22px 0 10px;
+            padding-bottom: 6px; border-bottom: 2px solid var(--secondary);
+        }
+
+        /* 排卦信息卡 */
+        .info-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px; margin-bottom: 18px;
+        }
+        .info-card {
+            background: var(--light); border-radius: 10px; padding: 11px 13px;
+            border-left: 3px solid var(--secondary);
+        }
+        .info-card .label { font-size: 0.75rem; color: var(--gray); display: block; }
+        .info-card .value { font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
+
+        /* 解卦 */
+        .question-type { margin-bottom: 20px; text-align: center; }
+        .question-type label { display: block; margin-bottom: 8px; color: var(--primary-dark); font-weight: 600; }
+        .question-type select {
+            width: 100%; max-width: 320px; padding: 12px 20px; border: 2px solid var(--primary);
+            border-radius: 10px; font-size: 1rem; background: white; color: var(--dark);
+        }
+        .gender-selection { margin: 15px 0 25px; text-align: center; }
+        .gender-options { display: flex; justify-content: center; gap: 20px; margin-top: 10px; }
+        .gender-options label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        .gender-options input[type="radio"] { width: 18px; height: 18px; }
+
+        .interpretation-content {
+            background: var(--light); padding: 20px; border-radius: 15px;
+            border: 1px solid #ddd; margin-top: 20px;
+        }
+        .interpretation-item {
+            margin-bottom: 22px; padding-bottom: 18px;
+            border-bottom: 1px solid rgba(139, 69, 19, 0.2);
+        }
+        .interpretation-item:last-child { border-bottom: none; margin-bottom: 0; }
+        .interpretation-item h4 {
+            color: var(--primary-dark); margin-bottom: 10px; font-size: 1.08rem;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .interpretation-item p { line-height: 1.85; color: var(--dark); white-space: pre-line; font-size: 0.93rem; }
+        .verdict-badge {
+            display: inline-block; padding: 5px 16px; border-radius: 20px;
+            font-size: 1rem; font-weight: 700; color: white; margin-bottom: 8px;
+        }
+        .v-daji { background: linear-gradient(135deg, #C62828, #EF5350); }
+        .v-ji { background: linear-gradient(135deg, #2E7D32, #66BB6A); }
+        .v-xiaoji { background: linear-gradient(135deg, #558B2F, #9CCC65); }
+        .v-ping { background: linear-gradient(135deg, #546E7A, #78909C); }
+        .v-xiaoxiong { background: linear-gradient(135deg, #EF6C00, #FFA726); }
+        .v-xiong { background: linear-gradient(135deg, #37474F, #546E7A); }
+
+        /* 历史 */
+        .history-list { max-height: 420px; overflow-y: auto; border-radius: 10px; border: 1px solid #ddd; }
+        .history-item { background: var(--light); padding: 14px; border-bottom: 1px solid #eee; cursor: pointer; transition: all 0.2s ease; }
+        .history-item:hover { background: rgba(139, 69, 19, 0.1); }
+        .history-item:last-child { border-bottom: none; }
+        .history-item-date { font-size: 0.8rem; color: var(--gray); margin-bottom: 5px; }
+        .history-item-gua { font-weight: bold; color: var(--primary-dark); }
+        .history-item-question { font-size: 0.8rem; color: var(--gray); margin-top: 5px; }
+        .history-item-yao { font-size: 0.78rem; color: var(--secondary); margin-top: 4px; font-family: ui-monospace, Menlo, monospace; }
+        .no-history { text-align: center; color: var(--gray); padding: 40px 20px; }
+        .btn-small {
+            padding: 7px 14px; border: 1px solid var(--danger); background: white;
+            color: var(--danger); border-radius: 8px; font-size: 0.82rem; cursor: pointer; margin-top: 12px;
+        }
+
         /* 底部导航 */
         .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: white;
-            display: flex;
-            padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
-            border-top: 1px solid #ddd;
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-            z-index: 1000;
+            position: fixed; bottom: 0; left: 0; right: 0; background: white;
+            display: flex; padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+            border-top: 1px solid #ddd; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); z-index: 1000;
         }
-        
         .nav-btn {
-            flex: 1;
-            padding: 12px 5px;
-            border: none;
-            background: none;
-            font-size: 0.85rem;
-            color: var(--gray);
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
+            flex: 1; padding: 12px 5px; border: none; background: none; font-size: 0.85rem;
+            color: var(--gray); cursor: pointer; transition: all 0.3s ease; position: relative;
         }
-        
-        .nav-btn.active {
-            color: var(--primary);
-            font-weight: bold;
-        }
-        
+        .nav-btn.active { color: var(--primary); font-weight: bold; }
         .nav-btn.active:after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 25%;
-            right: 25%;
-            height: 3px;
-            background: var(--primary);
-            border-radius: 3px 3px 0 0;
+            content: ''; position: absolute; bottom: 0; left: 25%; right: 25%;
+            height: 3px; background: var(--primary); border-radius: 3px 3px 0 0;
         }
-        
-        /* 安装提示 */
-        .install-prompt {
-            position: fixed;
-            bottom: 80px;
-            left: 20px;
-            right: 20px;
-            background: var(--primary-dark);
-            color: white;
-            padding: 15px 20px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-            z-index: 2000;
-            animation: slideUp 0.3s ease;
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 3000;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
         }
-        
-        @keyframes slideUp {
-            from { transform: translateY(100px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
+        .modal-overlay.hidden { display: none; }
+        .modal {
+            background: white; border-radius: 16px; padding: 26px; max-width: 400px; width: 100%;
+            max-height: 80vh; overflow-y: auto;
         }
-        
-        .install-prompt p {
-            flex: 1;
-            margin-right: 15px;
-            font-size: 0.9rem;
+        .modal h3 { color: var(--primary-dark); margin-bottom: 14px; font-size: 1.15rem; }
+        .modal p { font-size: 0.9rem; line-height: 1.8; color: var(--dark); margin-bottom: 10px; }
+
+        .toast {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+            background: rgba(44,24,16,0.92); color: white; padding: 12px 22px;
+            border-radius: 24px; font-size: 0.9rem; z-index: 4000;
+            opacity: 0; transition: opacity 0.3s ease; pointer-events: none; max-width: 90%;
         }
-        
-        .btn-close {
-            background: none;
-            border: none;
-            color: white;
-            font-size: 1.5rem;
-            cursor: pointer;
-            padding: 0 5px;
-            line-height: 1;
-        }
-        
-        /* 响应式设计 */
+        .toast.show { opacity: 1; }
+
         @media (max-width: 768px) {
-            .container {
-                padding: 15px 10px 80px;
-            }
-            
-            .main-section {
-                padding: 20px;
-            }
-            
-            .coin {
-                width: 60px;
-                height: 60px;
-                font-size: 1.8rem;
-            }
-            
-            .coin-row {
-                gap: 20px;
-            }
-            
-            .btn {
-                padding: 15px 8px;
-                font-size: 1rem;
-            }
-            
-            .paigua-table {
-                font-size: 0.8rem;
-            }
-            
-            .interpretation-item h4 {
-                font-size: 1rem;
-            }
-            
-            .interpretation-item p {
-                font-size: 0.9rem;
-            }
+            .container { padding: 15px 10px 80px; }
+            .main-section { padding: 18px; }
+            .btn { padding: 14px 8px; font-size: 0.95rem; }
+            .paigua-table { font-size: 0.78rem; min-width: 660px; }
+            .interpretation-item h4 { font-size: 1rem; }
+            .interpretation-item p { font-size: 0.88rem; }
+            .coin-pick { height: 42px; font-size: 1.15rem; }
+            .yao-pos-label { width: 48px; font-size: 0.88rem; }
+            .yao-summary { width: 62px; font-size: 0.75rem; }
         }
-        
         @media (max-width: 480px) {
-            .app-header h1 {
-                font-size: 1.5rem;
-            }
-            
-            .coin {
-                width: 50px;
-                height: 50px;
-                font-size: 1.5rem;
-            }
-            
-            .controls {
-                flex-direction: column;
-            }
-            
-            .nav-btn {
-                font-size: 0.8rem;
-                padding: 10px 3px;
-            }
+            .app-header h1 { font-size: 1.45rem; }
+            .controls { flex-direction: column; }
+            .nav-btn { font-size: 0.78rem; padding: 10px 3px; }
+            .yao-input-row { padding: 10px; gap: 7px; }
+            .coin-picks { gap: 5px; }
         }
-        
-        /* 暗色模式 */
+
         @media (prefers-color-scheme: dark) {
-            :root {
-                --light: #2d2d2d;
-                --dark: #e0e0e0;
-            }
-            
-            body {
-                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            }
-            
-            .main-section {
-                background: #2d2d2d;
-                border-color: #444;
-            }
-            
-            .coin-display, .hexagram-box, .interpretation-content, .history-item {
-                background: #3a3a3a;
-            }
-            
-            .bottom-nav {
-                background: #2d2d2d;
-                border-top-color: #444;
-            }
-            
-            .nav-btn {
-                color: #aaa;
-            }
-            
-            .nav-btn.active {
-                color: var(--secondary);
-            }
-            
-            .paigua-table {
-                color: var(--dark);
-            }
-            
-            .paigua-table th {
-                background: #444;
-            }
-            
-            .paigua-table tr:nth-child(even) {
-                background: rgba(255, 255, 255, 0.05);
-            }
+            :root { --light: #2d2d2d; --dark: #e0e0e0; }
+            body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+            .main-section { background: #2d2d2d; border-color: #444; }
+            .hexagram-box, .interpretation-content, .history-item, .coin-legend { background: #3a3a3a; }
+            .bottom-nav { background: #2d2d2d; border-top-color: #444; }
+            .nav-btn { color: #aaa; }
+            .nav-btn.active { color: var(--secondary); }
+            .paigua-table { color: var(--dark); }
+            .paigua-table th { background: #444; }
+            .paigua-table tr:nth-child(even) { background: rgba(255,255,255,0.05); }
+            .coin-pick { background: #3a3a3a; color: #ccc; }
+            .yao-input-row.filled { background: #3d352c; }
+            .quick-input-box { background: #3a3a3a; }
+            .modal { background: #2d2d2d; }
+            .preset-chip { background: #3a3a3a; color: #ddd; }
         }
     </style>
 </head>
 <body>
-    <!-- 主容器 -->
     <div class="container">
-        <!-- 头部 -->
         <header class="app-header">
             <h1><span class="yin">☯</span> 六爻算卦 <span class="yang">☯</span></h1>
             <div class="date-display" id="dateDisplay">正在加载日期...</div>
+            <div class="ganzhi-display" id="ganzhiDisplay">正在推算干支...</div>
         </header>
-        
-        <!-- 铜钱抛掷区（默认显示） -->
+
+        <!-- ============ 录入铜钱结果 ============ -->
         <section class="main-section" id="coinSection">
-            <h2>抛掷铜钱</h2>
-            <div class="coin-display">
-                <div class="coin-row">
-                    <div class="coin" id="coin1">○</div>
-                    <div class="coin" id="coin2">○</div>
-                    <div class="coin" id="coin3">○</div>
-                </div>
-                <div class="coin-result" id="coinResult">等待抛掷...</div>
+            <h2>录入铜钱结果</h2>
+            <div class="section-hint">
+                请依次抛出<strong>实体铜钱</strong>，把每一爻的三枚铜钱结果录入此处。<br>
+                程序将<strong>自动完成</strong>排卦与解卦。
             </div>
-            
+
+            <div class="coin-legend">
+                <span><i class="legend-dot" style="background:var(--yang)">阳</i> 正面（有字）= 阳</span>
+                <span><i class="legend-dot" style="background:var(--yin)">阴</i> 背面（无字）= 阴</span>
+            </div>
+
+            <!-- 模式切换 -->
+            <div class="input-mode-tabs">
+                <button class="mode-tab active" data-mode="tap">逐爻点选</button>
+                <button class="mode-tab" data-mode="quick">快速输入</button>
+            </div>
+
+            <!-- 逐爻点选 -->
+            <div class="quick-input-panel" id="tapPanel" style="display:block">
+                <div class="yao-input-list" id="yaoInputList"></div>
+            </div>
+
+            <!-- 快速输入 -->
+            <div class="quick-input-panel" id="quickPanel">
+                <div class="quick-hint">
+                    按 <code>初→上</code> 顺序输入 6 组，每组 3 个数字（<code>1</code>=阳，<code>0</code>=阴），
+                    共 18 位。<br>
+                    例：<code>101</code> = 少阳（1阳2阴）｜<code>000</code> = 老阴（动爻）｜<code>111</code> = 老阳（动爻）
+                </div>
+                <input type="text" class="quick-input-box" id="quickInput" maxlength="18"
+                       placeholder="101 000 111 101 011 010" autocomplete="off" inputmode="numeric">
+                <div class="quick-presets" id="quickPresets"></div>
+                <div style="text-align:center; font-size:0.8rem; color:var(--gray); margin-bottom:14px;">
+                    常用记法：阳=3 阳数、阴=2 阳数 —— 也可直接输入 6 个 0-3 的数字
+                </div>
+                <div class="quick-presets" id="quickPresets2"></div>
+            </div>
+
             <div class="controls">
-                <button class="btn btn-toss" id="tossBtn">
-                    <span>🪙</span> 抛掷铜钱
+                <button class="btn btn-primary" id="tossBtn" disabled>
+                    <span>🔮</span> 自动排卦
                 </button>
-                <button class="btn btn-reset" id="resetBtn" disabled>
-                    <span>🔄</span> 重新开始
+                <button class="btn btn-secondary" id="resetBtn">
+                    <span>🔄</span> 重新录入
                 </button>
             </div>
-            
+
             <div class="progress">
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill"></div>
-                </div>
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
                 <div class="progress-text">
-                    第 <span id="currentYao">1</span> 爻 / 6
+                    已录入 <span id="currentYao">0</span> / 6 爻
                 </div>
             </div>
         </section>
-        
-        <!-- 卦象显示区 -->
+
+        <!-- ============ 卦象 ============ -->
         <section class="main-section" id="hexagramSection" style="display:none">
             <h2>卦象结果</h2>
-            
             <div class="hexagram-container">
-                <!-- 本卦 -->
                 <div class="hexagram-box">
                     <h3>本卦：<span id="benGuaName">-</span></h3>
                     <div class="hexagram-display" id="benGuaDisplay"></div>
                     <div class="hexagram-info">
                         上卦：<span id="shangGua">-</span>，下卦：<span id="xiaGua">-</span>
+                        ｜ 第 <span id="guaNumber">-</span> 卦 · <span id="guaGong">-</span>宫
                     </div>
                 </div>
-                
-                <!-- 变卦 -->
                 <div class="hexagram-box" id="bianGuaBox" style="display:none">
                     <h3>变卦：<span id="bianGuaName">-</span></h3>
                     <div class="hexagram-display" id="bianGuaDisplay"></div>
                 </div>
             </div>
-            
-            <!-- 动爻信息 -->
             <div class="changing-yaos" id="changingYaos">无动爻（静卦）</div>
+            <div class="info-grid" id="guaInfoGrid" style="margin-top:18px;"></div>
         </section>
-        
-        <!-- 排卦结果 -->
+
+        <!-- ============ 排卦 ============ -->
         <section class="main-section" id="paiguaSection" style="display:none">
             <h2>排卦结果</h2>
+            <div class="info-grid" id="paiguaInfoGrid"></div>
+
             <div class="paigua-table-container">
                 <table class="paigua-table" id="paiguaTable">
                     <thead>
                         <tr>
-                            <th>爻位</th>
-                            <th>爻象</th>
-                            <th>地支</th>
-                            <th>六亲</th>
-                            <th>世应</th>
-                            <th>六神</th>
-                            <th>动爻</th>
+                            <th>爻位</th><th>爻象</th><th>纳甲</th><th>六亲</th>
+                            <th>六神</th><th>世应</th><th>旺衰</th><th>空破墓</th><th>动化</th>
                         </tr>
                     </thead>
-                    <tbody id="paiguaBody">
-                        <!-- 由JS动态生成 -->
-                    </tbody>
+                    <tbody id="paiguaBody"></tbody>
+                </table>
+            </div>
+
+            <div class="sub-table-title" id="fuShenTitle" style="display:none;">伏神</div>
+            <div class="paigua-table-container" id="fuShenContainer" style="display:none;">
+                <table class="paigua-table">
+                    <thead>
+                        <tr><th>伏神</th><th>位置</th><th>纳甲</th><th>五行</th><th>飞神</th><th>状态</th></tr>
+                    </thead>
+                    <tbody id="fuShenBody"></tbody>
                 </table>
             </div>
         </section>
-        
-        <!-- 解卦结果 -->
+
+        <!-- ============ 解卦 ============ -->
         <section class="main-section" id="interpretationSection" style="display:none">
             <h2>解卦分析</h2>
-            
-            <!-- 问事类型选择 -->
+
             <div class="question-type">
                 <label>问事类型：</label>
                 <select id="questionSelect">
                     <option value="">请选择所问事项</option>
-                    <option value="wealth">财运</option>
-                    <option value="career">事业</option>
-                    <option value="relationship">感情婚姻</option>
-                    <option value="health">健康疾病</option>
-                    <option value="exam">考试学业</option>
+                    <option value="wealth">财运 · 求财</option>
+                    <option value="career">事业 · 功名</option>
+                    <option value="relationship">感情 · 婚姻</option>
+                    <option value="health">健康 · 疾病</option>
+                    <option value="exam">考试 · 学业</option>
+                    <option value="house">房产 · 宅舍</option>
+                    <option value="travel">出行 · 远游</option>
+                    <option value="children">子女 · 晚辈</option>
+                    <option value="siblings">兄弟 · 朋友</option>
+                    <option value="legal">官非 · 诉讼</option>
+                    <option value="lost">失物 · 寻人</option>
                     <option value="others">其他事项</option>
                 </select>
             </div>
-            
-            <!-- 性别选择 -->
+
             <div class="gender-selection">
-                <label>问卦人性别：</label>
+                <label>问卦人性别（影响用神取用）：</label>
                 <div class="gender-options">
-                    <label>
-                        <input type="radio" name="gender" value="male" checked>
-                        男
-                    </label>
-                    <label>
-                        <input type="radio" name="gender" value="female">
-                        女
-                    </label>
+                    <label><input type="radio" name="gender" value="male" checked> 男</label>
+                    <label><input type="radio" name="gender" value="female"> 女</label>
                 </div>
             </div>
-            
-            <!-- 解卦内容 -->
+
             <div class="interpretation-content" id="interpretationContent">
-                <p style="text-align:center;color:var(--gray);padding:20px;">
-                    请先完成排卦并选择问事类型
-                </p>
+                <p style="text-align:center;color:var(--gray);padding:20px;">请先录入铜钱结果并完成排卦</p>
             </div>
         </section>
-        
-        <!-- 历史记录 -->
+
+        <!-- ============ 历史 ============ -->
         <section class="main-section" id="historySection" style="display:none">
             <h2>历史记录</h2>
-            <div class="history-list" id="historyList">
-                <div class="no-history">暂无历史记录</div>
-            </div>
+            <div class="history-list" id="historyList"><div class="no-history">暂无历史记录</div></div>
+            <button class="btn-small" id="clearHistoryBtn">清空全部记录</button>
         </section>
     </div>
-    
-    <!-- 底部导航 -->
+
     <nav class="bottom-nav">
-        <button class="nav-btn active" data-section="coin" data-tooltip="抛掷铜钱">抛掷</button>
-        <button class="nav-btn" data-section="hexagram" data-tooltip="查看卦象">卦象</button>
-        <button class="nav-btn" data-section="paigua" data-tooltip="排卦详情">排卦</button>
-        <button class="nav-btn" data-section="interpretation" data-tooltip="解卦分析">解卦</button>
-        <button class="nav-btn" data-section="history" data-tooltip="历史记录">历史</button>
+        <button class="nav-btn active" data-section="coin">录入</button>
+        <button class="nav-btn" data-section="hexagram">卦象</button>
+        <button class="nav-btn" data-section="paigua">排卦</button>
+        <button class="nav-btn" data-section="interpretation">解卦</button>
+        <button class="nav-btn" data-section="history">历史</button>
     </nav>
-    
-    <!-- 安装提示 -->
-    <div class="install-prompt" id="installPrompt" style="display:none">
-        <p>点击分享按钮，选择"添加到主屏幕"安装应用</p>
-        <button class="btn-close" id="closePrompt">×</button>
+
+    <!-- 规则说明弹窗 -->
+    <div class="modal-overlay hidden" id="ruleModal">
+        <div class="modal">
+            <h3>📖 铜钱起卦规则</h3>
+            <p><strong>三枚铜钱，每爻一掷，自初爻至上爻，共六掷。</strong></p>
+            <p>每枚铜钱有正（阳·有字）反（阴·无字）两面，记阳为 <strong>1</strong>、阴为 <strong>0</strong>。</p>
+            <p>
+                <strong>三个背面（0 0 0）</strong> → 老阴 ⚋（阴爻，<strong>动爻</strong>）<br>
+                <strong>两阴一阳（0 0 1）</strong> → 少阳 ⚊<br>
+                <strong>一阴两阳（0 1 1）</strong> → 少阴 ⚋<br>
+                <strong>三个正面（1 1 1）</strong> → 老阳 ⚊（阳爻，<strong>动爻</strong>）
+            </p>
+            <p>老阴、老阳为动爻，变动之爻即为<strong>变卦</strong>；无动爻则为<strong>静卦</strong>。</p>
+            <p style="color:var(--gray); font-size:0.82rem; margin-top:14px;">
+                录入顺序为「初爻 → 上爻」，即从下往上依次录入。<br>
+                录入完成后程序会自动排卦（纳甲、六亲、世应、六神、旺衰、旬空、月破、伏神）并解卦。
+            </p>
+            <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="document.getElementById('ruleModal').classList.add('hidden')">
+                知道了
+            </button>
+        </div>
     </div>
-    
-    <!-- 脚本部分 -->
+
+    <div class="toast" id="toast"></div>
+
     <script>
-        // 调试模式开关
         const DEBUG = true;
-        
-        // Service Worker 注册
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/service-worker.js')
-                    .then(registration => {
-                        if (DEBUG) console.log('ServiceWorker 注册成功:', registration);
-                    })
-                    .catch(err => {
-                        if (DEBUG) console.error('ServiceWorker 注册失败:', err);
-                    });
-            });
-        }
-        
-        // 检测PWA安装提示
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            const installPrompt = document.getElementById('installPrompt');
-            if (installPrompt) {
-                installPrompt.style.display = 'block';
-                document.getElementById('closePrompt').onclick = () => {
-                    installPrompt.style.display = 'none';
-                };
-            }
-        });
-        
-        // 更新日期显示
-        function updateDateDisplay() {
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('zh-CN', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                weekday: 'long'
-            });
-            const timeStr = now.toLocaleTimeString('zh-CN', {
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-            document.getElementById('dateDisplay').textContent = `${dateStr} ${timeStr}`;
-        }
-        
-        // 初始化日期显示
-        updateDateDisplay();
-        setInterval(updateDateDisplay, 60000); // 每分钟更新一次
     </script>
-    
-    <!-- 引入修复后的JS文件 -->
+
+    <script src="solar-terms.js"></script>
+    <script src="ganzhi.js"></script>
     <script src="hexagram-data.js"></script>
     <script src="paigua.js"></script>
     <script src="jiegua.js"></script>
     <script src="app.js"></script>
-    
+
     <script>
-        // 页面加载完成后初始化应用
         window.addEventListener('DOMContentLoaded', () => {
-            if (DEBUG) console.log('页面加载完成，开始初始化应用...');
-            
-            // 检查必要的库是否加载
             if (typeof hexagramDatabase === 'undefined') {
-                console.error('错误: hexagramDatabase 未定义！');
                 alert('六爻数据库加载失败，请刷新页面重试。');
                 return;
             }
-            
             if (typeof paiguaEngine === 'undefined') {
-                console.error('错误: paiguaEngine 未定义！');
                 alert('排卦引擎加载失败，请刷新页面重试。');
                 return;
             }
-            
-            if (typeof jieGuaEngine === 'undefined') {
-                console.warn('警告: jieGuaEngine 未定义，解卦功能可能受限。');
-            }
-            
-            // 检查数据库完整性
-            try {
-                const dbCheck = hexagramDatabase.initializeCheck();
-                if (DEBUG) console.log('数据库检查结果:', dbCheck);
-            } catch (error) {
-                console.error('数据库检查时出错:', error);
-            }
-            
-            if (DEBUG) console.log('应用初始化完成，等待用户操作...');
+            if (DEBUG) console.log('六爻算卦应用加载完成');
         });
     </script>
 </body>

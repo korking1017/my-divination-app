@@ -1,7 +1,7 @@
 {
     "name": "六爻算卦",
     "short_name": "六爻算卦",
-    "description": "专业的六爻算卦应用，提供详细的抛铜钱、排卦、解卦功能",
+    "description": "专业的六爻算卦应用：录入实掷铜钱结果，自动完成纳甲排卦与详细解卦",
     "start_url": "./",
     "display": "standalone",
     "orientation": "portrait",
@@ -21,7 +21,7 @@
             "purpose": "any maskable"
         }
     ],
-    "categories": ["lifestyle", "productivity"],
+    "categories": ["lifestyle", "productivity", "utilities"],
     "lang": "zh-CN",
     "dir": "ltr"
 }

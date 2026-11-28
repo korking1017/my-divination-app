@@ -4,98 +4,88 @@
 
 const hexagramDatabase = {
     // ==================== 八卦定义 ====================
+    // 二进制规则：3 位，索引 0 = 初爻（最下爻），索引 2 = 上爻（最上爻）
+    // 即：阳爻记 1，阴爻记 0，从下往上排列
     bagua: {
-        '111': { name: '乾', symbol: '☰', wuXing: '金', nature: '天', direction: '西北' },
-        '000': { name: '坤', symbol: '☷', wuXing: '土', nature: '地', direction: '西南' },
-        '100': { name: '震', symbol: '☳', wuXing: '木', nature: '雷', direction: '东' },
-        '010': { name: '坎', symbol: '☵', wuXing: '水', nature: '水', direction: '北' },
-        '001': { name: '艮', symbol: '☶', wuXing: '土', nature: '山', direction: '东北' },
-        '110': { name: '巽', symbol: '☴', wuXing: '木', nature: '风', direction: '东南' },
-        '101': { name: '离', symbol: '☲', wuXing: '火', nature: '火', direction: '南' },
-        '011': { name: '兑', symbol: '☱', wuXing: '金', nature: '泽', direction: '西' }
+        '111': { name: '乾', symbol: '☰', wuXing: '金', nature: '天', direction: '西北', attribute: '健' },
+        '110': { name: '兑', symbol: '☱', wuXing: '金', nature: '泽', direction: '西', attribute: '悦' },
+        '101': { name: '离', symbol: '☲', wuXing: '火', nature: '火', direction: '南', attribute: '丽' },
+        '100': { name: '震', symbol: '☳', wuXing: '木', nature: '雷', direction: '东', attribute: '动' },
+        '011': { name: '巽', symbol: '☴', wuXing: '木', nature: '风', direction: '东南', attribute: '入' },
+        '010': { name: '坎', symbol: '☵', wuXing: '水', nature: '水', direction: '北', attribute: '陷' },
+        '001': { name: '艮', symbol: '☶', wuXing: '土', nature: '山', direction: '东北', attribute: '止' },
+        '000': { name: '坤', symbol: '☷', wuXing: '土', nature: '地', direction: '西南', attribute: '顺' }
     },
     
     // ==================== 六十四卦数据 ====================
+    // 二进制规则：6 位字符串，索引 0 = 初爻，索引 5 = 上爻
+    // 下卦 = 索引 0-2（初爻到三爻），上卦 = 索引 3-5（四爻到上爻）
+    // 卦序遵循通行本《周易》卦序；卦宫遵循京房八宫；世应依八宫序（游魂/归魂同四世/三世）
     guaGongData: {
-        // 乾宫八卦 (五行:金)
-        '111111': { name: '乾为天', number: 1, guaGong: '乾', shiWei: 6, yingWei: 3, wuXing: '金' },
-        '011111': { name: '天风姤', number: 44, guaGong: '乾', shiWei: 1, yingWei: 4, wuXing: '金' },
-        '001111': { name: '天山遁', number: 33, guaGong: '乾', shiWei: 2, yingWei: 5, wuXing: '金' },
-        '000111': { name: '天地否', number: 12, guaGong: '乾', shiWei: 3, yingWei: 6, wuXing: '金' },
-        '000011': { name: '风地观', number: 20, guaGong: '乾', shiWei: 4, yingWei: 1, wuXing: '金' },
-        '000001': { name: '山地剥', number: 23, guaGong: '乾', shiWei: 5, yingWei: 2, wuXing: '金' },
-        '000101': { name: '火地晋', number: 35, guaGong: '乾', shiWei: 4, yingWei: 1, wuXing: '金' },
-        '111101': { name: '火天大有', number: 14, guaGong: '乾', shiWei: 3, yingWei: 6, wuXing: '金' },
-        
-        // 坤宫八卦 (五行:土)
-        '000000': { name: '坤为地', number: 2, guaGong: '坤', shiWei: 6, yingWei: 3, wuXing: '土' },
-        '100000': { name: '地雷复', number: 24, guaGong: '坤', shiWei: 1, yingWei: 4, wuXing: '土' },
-        '110000': { name: '地泽临', number: 19, guaGong: '坤', shiWei: 2, yingWei: 5, wuXing: '土' },
-        '111000': { name: '地天泰', number: 11, guaGong: '坤', shiWei: 3, yingWei: 6, wuXing: '土' },
-        '111100': { name: '雷天大壮', number: 34, guaGong: '坤', shiWei: 4, yingWei: 1, wuXing: '土' },
-        '111110': { name: '泽天夬', number: 43, guaGong: '坤', shiWei: 5, yingWei: 2, wuXing: '土' },
-        '111010': { name: '水天需', number: 5, guaGong: '坤', shiWei: 4, yingWei: 1, wuXing: '土' },  // 二进制: 111010
-        '000010': { name: '水地比', number: 8, guaGong: '坤', shiWei: 3, yingWei: 6, wuXing: '土' },   // 二进制: 000010
-        
-        // 震宫八卦 (五行:木)
-        '100100': { name: '震为雷', number: 51, guaGong: '震', shiWei: 6, yingWei: 3, wuXing: '木' },
-        '000100': { name: '雷地豫', number: 16, guaGong: '震', shiWei: 1, yingWei: 4, wuXing: '木' },
-        '010100': { name: '雷水解', number: 40, guaGong: '震', shiWei: 2, yingWei: 5, wuXing: '木' },
-        '011100': { name: '雷风恒', number: 32, guaGong: '震', shiWei: 3, yingWei: 6, wuXing: '木' },
-        '011000': { name: '地风升', number: 46, guaGong: '震', shiWei: 4, yingWei: 1, wuXing: '木' },
-        '011010': { name: '水风井', number: 48, guaGong: '震', shiWei: 5, yingWei: 2, wuXing: '木' },
-        '011110': { name: '泽风大过', number: 28, guaGong: '震', shiWei: 4, yingWei: 1, wuXing: '木' },
-        '100110': { name: '泽雷随', number: 17, guaGong: '震', shiWei: 3, yingWei: 6, wuXing: '木' },
-        
-        // 巽宫八卦 (五行:木)
-        '011011': { name: '巽为风', number: 57, guaGong: '巽', shiWei: 6, yingWei: 3, wuXing: '木' },
-        '111011': { name: '风天小畜', number: 9, guaGong: '巽', shiWei: 1, yingWei: 4, wuXing: '木' },
-        '101011': { name: '风火家人', number: 37, guaGong: '巽', shiWei: 2, yingWei: 5, wuXing: '木' },
-        '100011': { name: '风雷益', number: 42, guaGong: '巽', shiWei: 3, yingWei: 6, wuXing: '木' },
-        '100111': { name: '天雷无妄', number: 25, guaGong: '巽', shiWei: 4, yingWei: 1, wuXing: '木' },
-        '100101': { name: '火雷噬嗑', number: 21, guaGong: '巽', shiWei: 5, yingWei: 2, wuXing: '木' },
-        '100001': { name: '山雷颐', number: 27, guaGong: '巽', shiWei: 4, yingWei: 1, wuXing: '木' },
-        '011001': { name: '山风蛊', number: 18, guaGong: '巽', shiWei: 3, yingWei: 6, wuXing: '木' },
-        
-        // 坎宫八卦 (五行:水)
-        '010010': { name: '坎为水', number: 29, guaGong: '坎', shiWei: 6, yingWei: 3, wuXing: '水' },
-        '110010': { name: '水泽节', number: 60, guaGong: '坎', shiWei: 1, yingWei: 4, wuXing: '水' },
-        '100100': { name: '水雷屯', number: 3, guaGong: '坎', shiWei: 2, yingWei: 5, wuXing: '水' },   // 二进制: 100010
-        '101010': { name: '水火既济', number: 63, guaGong: '坎', shiWei: 3, yingWei: 6, wuXing: '水' },
-        '101110': { name: '泽火革', number: 49, guaGong: '坎', shiWei: 4, yingWei: 1, wuXing: '水' },
-        '101100': { name: '雷火丰', number: 55, guaGong: '坎', shiWei: 5, yingWei: 2, wuXing: '水' },
-        '101000': { name: '地火明夷', number: 36, guaGong: '坎', shiWei: 4, yingWei: 1, wuXing: '水' },
-        '010000': { name: '地水师', number: 7, guaGong: '坎', shiWei: 3, yingWei: 6, wuXing: '水' },    // 二进制: 000010
-        
-        // 离宫八卦 (五行:火)
-        '101101': { name: '离为火', number: 30, guaGong: '离', shiWei: 6, yingWei: 3, wuXing: '火' },
-        '001101': { name: '火山旅', number: 56, guaGong: '离', shiWei: 1, yingWei: 4, wuXing: '火' },
-        '011101': { name: '火风鼎', number: 50, guaGong: '离', shiWei: 2, yingWei: 5, wuXing: '火' },
-        '010101': { name: '火水未济', number: 64, guaGong: '离', shiWei: 3, yingWei: 6, wuXing: '火' },
-        '010001': { name: '山水蒙', number: 4, guaGong: '离', shiWei: 4, yingWei: 1, wuXing: '火' },
-        '010011': { name: '风水涣', number: 59, guaGong: '离', shiWei: 5, yingWei: 2, wuXing: '火' },
-        '010111': { name: '天水讼', number: 6, guaGong: '离', shiWei: 4, yingWei: 1, wuXing: '火' },   // 二进制: 111010
-        '101111': { name: '天火同人', number: 13, guaGong: '离', shiWei: 3, yingWei: 6, wuXing: '火' },
-        
-        // 艮宫八卦 (五行:土)
-        '001001': { name: '艮为山', number: 52, guaGong: '艮', shiWei: 6, yingWei: 3, wuXing: '土' },
-        '101001': { name: '山火贲', number: 22, guaGong: '艮', shiWei: 1, yingWei: 4, wuXing: '土' },
-        '111001': { name: '山天大畜', number: 26, guaGong: '艮', shiWei: 2, yingWei: 5, wuXing: '土' },
-        '110001': { name: '山泽损', number: 41, guaGong: '艮', shiWei: 3, yingWei: 6, wuXing: '土' },
-        '110101': { name: '火泽睽', number: 38, guaGong: '艮', shiWei: 4, yingWei: 1, wuXing: '土' },
-        '110111': { name: '天泽履', number: 10, guaGong: '艮', shiWei: 5, yingWei: 2, wuXing: '土' },
-        '110011': { name: '风泽中孚', number: 61, guaGong: '艮', shiWei: 4, yingWei: 1, wuXing: '土' },
-        '001011': { name: '风山渐', number: 53, guaGong: '艮', shiWei: 3, yingWei: 6, wuXing: '土' },
-        
-        // 兑宫八卦 (五行:金)
-        '110110': { name: '兑为泽', number: 58, guaGong: '兑', shiWei: 6, yingWei: 3, wuXing: '金' },
-        '010110': { name: '泽水困', number: 47, guaGong: '兑', shiWei: 1, yingWei: 4, wuXing: '金' },
-        '000110': { name: '泽地萃', number: 45, guaGong: '兑', shiWei: 2, yingWei: 5, wuXing: '金' },
-        '001110': { name: '泽山咸', number: 31, guaGong: '兑', shiWei: 3, yingWei: 6, wuXing: '金' }, // 二进制: 110100
-        '001010': { name: '水山蹇', number: 39, guaGong: '兑', shiWei: 4, yingWei: 1, wuXing: '金' },
-        '001000': { name: '地山谦', number: 15, guaGong: '兑', shiWei: 5, yingWei: 2, wuXing: '金' },
-        '001100': { name: '雷山小过', number: 62, guaGong: '兑', shiWei: 4, yingWei: 1, wuXing: '金' },
-        '110100': { name: '雷泽归妹', number: 54, guaGong: '兑', shiWei: 3, yingWei: 6, wuXing: '金' }
+        '111111': { name: '乾为天', number: 1, guaGong: '乾', shiWei: 6, yingWei: 3, wuXing: '金', guaType: '本' },
+        '000000': { name: '坤为地', number: 2, guaGong: '坤', shiWei: 6, yingWei: 3, wuXing: '土', guaType: '本' },
+        '100010': { name: '水雷屯', number: 3, guaGong: '坎', shiWei: 2, yingWei: 5, wuXing: '水', guaType: '二世' },
+        '010001': { name: '山水蒙', number: 4, guaGong: '离', shiWei: 4, yingWei: 1, wuXing: '火', guaType: '四世' },
+        '111010': { name: '水天需', number: 5, guaGong: '坤', shiWei: 4, yingWei: 1, wuXing: '土', guaType: '游魂' },
+        '010111': { name: '天水讼', number: 6, guaGong: '离', shiWei: 4, yingWei: 1, wuXing: '火', guaType: '游魂' },
+        '010000': { name: '地水师', number: 7, guaGong: '坎', shiWei: 3, yingWei: 6, wuXing: '水', guaType: '归魂' },
+        '000010': { name: '水地比', number: 8, guaGong: '坤', shiWei: 3, yingWei: 6, wuXing: '土', guaType: '归魂' },
+        '111011': { name: '风天小畜', number: 9, guaGong: '巽', shiWei: 1, yingWei: 4, wuXing: '木', guaType: '一世' },
+        '110111': { name: '天泽履', number: 10, guaGong: '艮', shiWei: 5, yingWei: 2, wuXing: '土', guaType: '五世' },
+        '111000': { name: '地天泰', number: 11, guaGong: '坤', shiWei: 3, yingWei: 6, wuXing: '土', guaType: '三世' },
+        '000111': { name: '天地否', number: 12, guaGong: '乾', shiWei: 3, yingWei: 6, wuXing: '金', guaType: '三世' },
+        '101111': { name: '天火同人', number: 13, guaGong: '离', shiWei: 3, yingWei: 6, wuXing: '火', guaType: '归魂' },
+        '111101': { name: '火天大有', number: 14, guaGong: '乾', shiWei: 3, yingWei: 6, wuXing: '金', guaType: '归魂' },
+        '001000': { name: '地山谦', number: 15, guaGong: '兑', shiWei: 5, yingWei: 2, wuXing: '金', guaType: '五世' },
+        '000100': { name: '雷地豫', number: 16, guaGong: '震', shiWei: 1, yingWei: 4, wuXing: '木', guaType: '一世' },
+        '100110': { name: '泽雷随', number: 17, guaGong: '震', shiWei: 3, yingWei: 6, wuXing: '木', guaType: '归魂' },
+        '011001': { name: '山风蛊', number: 18, guaGong: '巽', shiWei: 3, yingWei: 6, wuXing: '木', guaType: '归魂' },
+        '110000': { name: '地泽临', number: 19, guaGong: '坤', shiWei: 2, yingWei: 5, wuXing: '土', guaType: '二世' },
+        '000011': { name: '风地观', number: 20, guaGong: '乾', shiWei: 4, yingWei: 1, wuXing: '金', guaType: '四世' },
+        '100101': { name: '火雷噬嗑', number: 21, guaGong: '巽', shiWei: 5, yingWei: 2, wuXing: '木', guaType: '五世' },
+        '101001': { name: '山火贲', number: 22, guaGong: '艮', shiWei: 1, yingWei: 4, wuXing: '土', guaType: '一世' },
+        '000001': { name: '山地剥', number: 23, guaGong: '乾', shiWei: 5, yingWei: 2, wuXing: '金', guaType: '五世' },
+        '100000': { name: '地雷复', number: 24, guaGong: '坤', shiWei: 1, yingWei: 4, wuXing: '土', guaType: '一世' },
+        '100111': { name: '天雷无妄', number: 25, guaGong: '巽', shiWei: 4, yingWei: 1, wuXing: '木', guaType: '四世' },
+        '111001': { name: '山天大畜', number: 26, guaGong: '艮', shiWei: 2, yingWei: 5, wuXing: '土', guaType: '二世' },
+        '100001': { name: '山雷颐', number: 27, guaGong: '巽', shiWei: 4, yingWei: 1, wuXing: '木', guaType: '游魂' },
+        '011110': { name: '泽风大过', number: 28, guaGong: '震', shiWei: 4, yingWei: 1, wuXing: '木', guaType: '游魂' },
+        '010010': { name: '坎为水', number: 29, guaGong: '坎', shiWei: 6, yingWei: 3, wuXing: '水', guaType: '本' },
+        '101101': { name: '离为火', number: 30, guaGong: '离', shiWei: 6, yingWei: 3, wuXing: '火', guaType: '本' },
+        '001110': { name: '泽山咸', number: 31, guaGong: '兑', shiWei: 3, yingWei: 6, wuXing: '金', guaType: '归魂' },
+        '011100': { name: '雷风恒', number: 32, guaGong: '震', shiWei: 3, yingWei: 6, wuXing: '木', guaType: '三世' },
+        '001111': { name: '天山遁', number: 33, guaGong: '乾', shiWei: 2, yingWei: 5, wuXing: '金', guaType: '二世' },
+        '111100': { name: '雷天大壮', number: 34, guaGong: '坤', shiWei: 4, yingWei: 1, wuXing: '土', guaType: '四世' },
+        '000101': { name: '火地晋', number: 35, guaGong: '乾', shiWei: 4, yingWei: 1, wuXing: '金', guaType: '游魂' },
+        '101000': { name: '地火明夷', number: 36, guaGong: '坎', shiWei: 4, yingWei: 1, wuXing: '水', guaType: '游魂' },
+        '101011': { name: '风火家人', number: 37, guaGong: '巽', shiWei: 2, yingWei: 5, wuXing: '木', guaType: '二世' },
+        '110101': { name: '火泽睽', number: 38, guaGong: '艮', shiWei: 4, yingWei: 1, wuXing: '土', guaType: '四世' },
+        '001010': { name: '水山蹇', number: 39, guaGong: '兑', shiWei: 4, yingWei: 1, wuXing: '金', guaType: '四世' },
+        '010100': { name: '雷水解', number: 40, guaGong: '震', shiWei: 2, yingWei: 5, wuXing: '木', guaType: '二世' },
+        '110001': { name: '山泽损', number: 41, guaGong: '艮', shiWei: 3, yingWei: 6, wuXing: '土', guaType: '三世' },
+        '100011': { name: '风雷益', number: 42, guaGong: '巽', shiWei: 3, yingWei: 6, wuXing: '木', guaType: '三世' },
+        '111110': { name: '泽天夬', number: 43, guaGong: '坤', shiWei: 5, yingWei: 2, wuXing: '土', guaType: '五世' },
+        '011111': { name: '天风姤', number: 44, guaGong: '乾', shiWei: 1, yingWei: 4, wuXing: '金', guaType: '一世' },
+        '000110': { name: '泽地萃', number: 45, guaGong: '兑', shiWei: 2, yingWei: 5, wuXing: '金', guaType: '二世' },
+        '011000': { name: '地风升', number: 46, guaGong: '震', shiWei: 4, yingWei: 1, wuXing: '木', guaType: '四世' },
+        '010110': { name: '泽水困', number: 47, guaGong: '兑', shiWei: 1, yingWei: 4, wuXing: '金', guaType: '一世' },
+        '011010': { name: '水风井', number: 48, guaGong: '震', shiWei: 5, yingWei: 2, wuXing: '木', guaType: '五世' },
+        '101110': { name: '泽火革', number: 49, guaGong: '坎', shiWei: 4, yingWei: 1, wuXing: '水', guaType: '四世' },
+        '011101': { name: '火风鼎', number: 50, guaGong: '离', shiWei: 2, yingWei: 5, wuXing: '火', guaType: '二世' },
+        '100100': { name: '震为雷', number: 51, guaGong: '震', shiWei: 6, yingWei: 3, wuXing: '木', guaType: '本' },
+        '001001': { name: '艮为山', number: 52, guaGong: '艮', shiWei: 6, yingWei: 3, wuXing: '土', guaType: '本' },
+        '001011': { name: '风山渐', number: 53, guaGong: '艮', shiWei: 3, yingWei: 6, wuXing: '土', guaType: '归魂' },
+        '110100': { name: '雷泽归妹', number: 54, guaGong: '兑', shiWei: 4, yingWei: 1, wuXing: '金', guaType: '游魂' },
+        '101100': { name: '雷火丰', number: 55, guaGong: '坎', shiWei: 5, yingWei: 2, wuXing: '水', guaType: '五世' },
+        '001101': { name: '火山旅', number: 56, guaGong: '离', shiWei: 1, yingWei: 4, wuXing: '火', guaType: '一世' },
+        '011011': { name: '巽为风', number: 57, guaGong: '巽', shiWei: 6, yingWei: 3, wuXing: '木', guaType: '本' },
+        '110110': { name: '兑为泽', number: 58, guaGong: '兑', shiWei: 6, yingWei: 3, wuXing: '金', guaType: '本' },
+        '010011': { name: '风水涣', number: 59, guaGong: '离', shiWei: 5, yingWei: 2, wuXing: '火', guaType: '五世' },
+        '110010': { name: '水泽节', number: 60, guaGong: '坎', shiWei: 1, yingWei: 4, wuXing: '水', guaType: '一世' },
+        '110011': { name: '风泽中孚', number: 61, guaGong: '艮', shiWei: 4, yingWei: 1, wuXing: '土', guaType: '游魂' },
+        '001100': { name: '雷山小过', number: 62, guaGong: '兑', shiWei: 3, yingWei: 6, wuXing: '金', guaType: '三世' },
+        '101010': { name: '水火既济', number: 63, guaGong: '坎', shiWei: 3, yingWei: 6, wuXing: '水', guaType: '三世' },
+        '010101': { name: '火水未济', number: 64, guaGong: '离', shiWei: 3, yingWei: 6, wuXing: '火', guaType: '三世' },
     },
     
     // ==================== 纳甲装地支 ====================
@@ -136,6 +126,14 @@ const hexagramDatabase = {
         '申子辰': '水', '巳酉丑': '金',
         '寅午戌': '火', '亥卯未': '木'
     },
+    
+    // 三合局的半合（取任两支）
+    BAN_HE: [
+        { set: ['申', '子', '辰'], wuXing: '水', name: '申子辰' },
+        { set: ['亥', '卯', '未'], wuXing: '木', name: '亥卯未' },
+        { set: ['寅', '午', '戌'], wuXing: '火', name: '寅午戌' },
+        { set: ['巳', '酉', '丑'], wuXing: '金', name: '巳酉丑' }
+    ],
     
     // ==================== 天干五行 ====================
     tianGanWuXing: {
@@ -913,7 +911,52 @@ const hexagramDatabase = {
     },
     
     /**
-     * 获取用神建议
+     * 判断两个地支是否相冲
+     */
+    isChong: function(a, b) {
+        return !!a && !!b && this.diZhiLiuChong[a] === b;
+    },
+    
+    /**
+     * 判断两个地支是否相合（六合）
+     */
+    isHe: function(a, b) {
+        return !!a && !!b && this.diZhiLiuHe[a] === b;
+    },
+    
+    /**
+     * 取地支相冲之支
+     */
+    getChong: function(a) {
+        return this.diZhiLiuChong[a] || null;
+    },
+    
+    /**
+     * 取地支相合之支
+     */
+    getHe: function(a) {
+        return this.diZhiLiuHe[a] || null;
+    },
+    
+    /**
+     * 判断两支是否构成三合半合
+     */
+    getBanHe: function(a, b) {
+        if (!a || !b || a === b) return null;
+        for (const bh of this.BAN_HE) {
+            if (bh.set.includes(a) && bh.set.includes(b)) {
+                return {
+                    name: bh.name + '半合',
+                    wuXing: bh.wuXing,
+                    missing: bh.set.filter(z => z !== a && z !== b)[0]
+                };
+            }
+        }
+        return null;
+    },
+    
+    /**
+     * 取用神建议
      */
     getYongShenAdvice: function(questionType, gender = 'male') {
         const adviceMap = {
@@ -929,6 +972,39 @@ const hexagramDatabase = {
             'others': { yongShen: '应爻', description: '其他事项以应爻为用神', tips: '应爻旺相，事易成' }
         };
         return adviceMap[questionType] || adviceMap['others'];
+    },
+    
+    /**
+     * 获取五行旺相休囚死
+     * 同我者旺、我生者相、生我者休、我克者死、克我者囚
+     * @param {string} element - 爻的五行
+     * @param {string} target  - 令辰的五行（月建或日辰）
+     */
+    getWuXingState: function(element, target) {
+        if (!element || !target) return '平';
+        if (element === target) return '旺';
+        
+        const shengMap = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
+        const keMap = { '金': '木', '木': '土', '土': '水', '水': '火', '火': '金' };
+        
+        if (shengMap[element] === target) return '相';   // 我生者相
+        if (keMap[element] === target) return '死';       // 我克者死
+        if (shengMap[target] === element) return '休';   // 生我者休
+        if (keMap[target] === element) return '囚';       // 克我者囚
+        return '平';
+    },
+    
+    /**
+     * 取得卦宫首卦（八纯卦）
+     */
+    getPalacePureHexagram: function(guaGong) {
+        for (const binary in this.guaGongData) {
+            const data = this.guaGongData[binary];
+            if (data.guaGong === guaGong && data.guaType === '本') {
+                return Object.assign({}, data, { binary: binary });
+            }
+        }
+        return null;
     },
     
     /**
@@ -960,6 +1036,11 @@ const hexagramDatabase = {
 if (typeof window !== 'undefined') {
     hexagramDatabase.initializeCheck();
     window.hexagramDatabase = hexagramDatabase;
+}
+
+// 支持 Node / 模块环境（供自动化测试使用）
+if (typeof globalThis !== 'undefined') {
+    globalThis.hexagramDatabase = hexagramDatabase;
 }
 
 // 支持模块导出

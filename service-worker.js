@@ -1,8 +1,10 @@
-const CACHE_NAME = 'liuyao-v2.0.0';
+const CACHE_NAME = 'liuyao-v3.0.0';
 const urlsToCache = [
     './',
     './index.html',
     './manifest.json',
+    './solar-terms.js',
+    './ganzhi.js',
     './hexagram-data.js',
     './paigua.js',
     './jiegua.js',
@@ -15,7 +17,8 @@ self.addEventListener('install', event => {
         caches.open(CACHE_NAME)
             .then(cache => {
                 console.log('缓存应用文件');
-                return cache.addAll(urlsToCache);
+                // 单个文件失败不应导致整体安装失败
+                return Promise.allSettled(urlsToCache.map(url => cache.add(url)));
             })
             .then(() => self.skipWaiting())
     );
@@ -37,33 +40,29 @@ self.addEventListener('activate', event => {
     );
 });
 
-// 拦截请求
+// 拦截请求：网络优先，回退缓存（保证更新及时，同时支持离线）
 self.addEventListener('fetch', event => {
+    if (event.request.method !== 'GET') return;
+
     event.respondWith(
-        caches.match(event.request)
+        fetch(event.request)
             .then(response => {
-                if (response) {
-                    return response;
-                }
-                
-                return fetch(event.request).then(response => {
-                    if (!response || response.status !== 200 || response.type !== 'basic') {
-                        return response;
-                    }
-                    
+                if (response && response.status === 200 && response.type === 'basic') {
                     const responseToCache = response.clone();
-                    caches.open(CACHE_NAME)
-                        .then(cache => {
-                            cache.put(event.request, responseToCache);
-                        });
-                    
-                    return response;
-                });
-            }).catch(() => {
-                // 离线时返回首页
-                if (event.request.mode === 'navigate') {
-                    return caches.match('./index.html');
+                    caches.open(CACHE_NAME).then(cache => {
+                        cache.put(event.request, responseToCache);
+                    });
                 }
+                return response;
+            })
+            .catch(() => {
+                // 离线时回退缓存
+                return caches.match(event.request).then(cached => {
+                    if (cached) return cached;
+                    if (event.request.mode === 'navigate') {
+                        return caches.match('./index.html');
+                    }
+                });
             })
     );
 });
