@@ -23,6 +23,7 @@ class LiuYaoApp {
         this.updateDateTime();
         this.buildYaoInputRows();
         this.buildQuickPresets();
+        this.highlightNextYao();
 
         setTimeout(() => this.loadHistory(), 300);
     }
@@ -127,7 +128,8 @@ class LiuYaoApp {
     // ==================== 录入界面构建 ====================
 
     /**
-     * 构建六爻的录入行（自上爻显示到初爻，方便与卦象对照）
+     * 构建六爻的录入行
+     * 顺序：自上而下 = 初爻 → 上爻（与实掷铜钱顺序、快速输入格式一致）
      */
     buildYaoInputRows() {
         if (!this.yaoInputList) return;
@@ -135,8 +137,8 @@ class LiuYaoApp {
         this.yaoRows = [];
 
         const posNames = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
-        // 显示顺序：上爻 → 初爻（与卦象图一致），但存储索引仍为 position-1
-        for (let displayIdx = 5; displayIdx >= 0; displayIdx--) {
+        // displayIdx 0 → position 1（初爻）显示在最上方
+        for (let displayIdx = 0; displayIdx <= 5; displayIdx++) {
             const position = displayIdx + 1;
             const row = document.createElement('div');
             row.className = 'yao-input-row';
@@ -144,7 +146,8 @@ class LiuYaoApp {
 
             const label = document.createElement('div');
             label.className = 'yao-pos-label';
-            label.innerHTML = `${posNames[displayIdx]}<span class="up">第${position}爻</span>`;
+            // 初爻标注「第一掷」，明确起手位置
+            label.innerHTML = `${posNames[displayIdx]}<span class="up">${position === 1 ? '第一掷' : '第' + position + '爻'}</span>`;
             row.appendChild(label);
 
             const picks = document.createElement('div');
@@ -269,6 +272,7 @@ class LiuYaoApp {
             this.syncTapToQuick();
         }
         this.updateProgress();
+        this.highlightNextYao();
     }
 
     // ==================== 录入逻辑 ====================
@@ -286,6 +290,7 @@ class LiuYaoApp {
 
         this.refreshYaoRow(position);
         this.updateProgress();
+        this.highlightNextYao();
         this.syncQuickToTap();
     }
 
@@ -316,6 +321,22 @@ class LiuYaoApp {
         } else {
             rowInfo.summary.innerHTML = '<span class="yao-name">待录</span><span class="yao-val">—</span>';
         }
+    }
+
+    /**
+     * 标记「下一爻待录」——高亮当前应填写的那一行
+     */
+    highlightNextYao() {
+        if (!this.yaoRows) return;
+        // 找到第一个未填满的爻
+        let next = null;
+        for (let p = 1; p <= 6; p++) {
+            const arr = this.coinResults[p - 1];
+            if (!arr || !arr.every(v => v !== null && v !== undefined)) { next = p; break; }
+        }
+        this.yaoRows.forEach(r => {
+            r.row.classList.toggle('active', r.position === next);
+        });
     }
 
     /**
@@ -385,6 +406,7 @@ class LiuYaoApp {
         // 刷新显示
         for (let p = 1; p <= 6; p++) this.refreshYaoRow(p);
         this.updateProgress();
+        this.highlightNextYao();
     }
 
     /**
@@ -1077,6 +1099,7 @@ class LiuYaoApp {
         for (let p = 1; p <= 6; p++) this.refreshYaoRow(p);
         if (this.quickInput) this.quickInput.value = '';
         this.updateProgress();
+        this.highlightNextYao();
 
         // 清空显示
         if (this.benGuaDisplayEl) this.benGuaDisplayEl.innerHTML = '';
