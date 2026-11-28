@@ -15,6 +15,7 @@ class LiuYaoApp {
         this.paiguaResult = null;       // 排卦结果
         this.jieguaResult = null;       // 解卦结果
         this.inputMode = 'tap';         // 'tap' | 'quick'
+        this.quickFormat = 'bits';      // 'bits' (18位0/1串) | 'count' (6位阳面数)
         this.startDate = new Date();    // 起卦时刻（用于干支推算）
 
         this.initElements();
@@ -36,7 +37,7 @@ class LiuYaoApp {
         this.quickInput = document.getElementById('quickInput');
         this.quickPresets = document.getElementById('quickPresets');
         this.quickPresets2 = document.getElementById('quickPresets2');
-        this.modeTabs = document.querySelectorAll('.mode-tab');
+        this.modeTabs = document.querySelectorAll('.mode-tab[data-mode]');
 
         // 按钮
         this.tossBtn = document.getElementById('tossBtn');
@@ -115,6 +116,12 @@ class LiuYaoApp {
         if (this.quickInput) {
             this.quickInput.addEventListener('input', () => this.handleQuickInput());
         }
+
+        // 快速输入格式切换
+        this.formatTabs = document.querySelectorAll('.format-tab');
+        this.formatTabs.forEach(tab => {
+            tab.addEventListener('click', () => this.switchQuickFormat(tab.dataset.format));
+        });
     }
 
     // ==================== 录入界面构建 ====================
@@ -215,6 +222,38 @@ class LiuYaoApp {
     }
 
     /**
+     * 切换快速输入格式
+     */
+    switchQuickFormat(format) {
+        if (this.quickFormat === format) return;
+        this.quickFormat = format;
+        this.formatTabs.forEach(t => t.classList.toggle('active', t.dataset.format === format));
+
+        const hint = document.getElementById('quickHint');
+        const input = this.quickInput;
+        if (format === 'count') {
+            if (hint) hint.innerHTML =
+                '按 <code>初→上</code> 顺序输入 <strong>6 个数字</strong>，每爻一个（阳面个数）。<br>' +
+                '<code>0</code>=老阴(动)｜<code>1</code>=少阳｜<code>2</code>=少阴｜<code>3</code>=老阳(动)';
+            if (input) {
+                input.maxLength = 6;
+                input.placeholder = '3 2 0 1 2 0';
+                // 依新格式重新解释现有输入
+                this.handleQuickInput();
+            }
+        } else {
+            if (hint) hint.innerHTML =
+                '按 <code>初→上</code> 顺序输入 <strong>18 个数字</strong>（<code>1</code>=阳，<code>0</code>=阴），每 3 个为一爻。<br>' +
+                '例：<code>111</code>=老阳(动)｜<code>100</code>=少阳｜<code>110</code>=少阴｜<code>000</code>=老阴(动)';
+            if (input) {
+                input.maxLength = 18;
+                input.placeholder = '111 000 100 100 110 011';
+                this.handleQuickInput();
+            }
+        }
+    }
+
+    /**
      * 切换录入模式
      */
     switchMode(mode) {
@@ -307,25 +346,30 @@ class LiuYaoApp {
 
     /**
      * 处理快速输入框内容
-     * 支持两种格式：
-     *   A) 18 位 0/1 串（每 3 位一爻）
-     *   B) 6 个 0-3 的数字（阳面个数）
+     * 支持两种格式（由 quickFormat 明确指定，避免 6 位输入时的歧义）：
+     *   'bits'  → 18 位 0/1 串，每 3 位一爻（1=阳，0=阴）
+     *   'count' → 6 个 0-3 的数字，表示每爻的阳面个数
      */
     handleQuickInput() {
         if (!this.quickInput) return;
         const raw = this.quickInput.value.replace(/[^0-3]/g, '');
 
-        // 格式 B：恰好 6 位且每位在 0-3 → 按阳面个数解释
-        if (raw.length === 6 && /^[0-3]{6}$/.test(raw)) {
-            this.coinResults = raw.split('').map(c => {
-                const n = parseInt(c, 10);
-                // n = 阳面个数 → 还原为 n 个阳 + (3-n) 个阴
-                const arr = [];
-                for (let i = 0; i < 3; i++) arr.push(i < n ? 1 : 0);
-                return arr;
-            });
+        if (this.quickFormat === 'count') {
+            // 阳面个数格式：每爻一个数字
+            this.coinResults = [];
+            for (let i = 0; i < 6; i++) {
+                const c = raw[i];
+                if (c === undefined) {
+                    this.coinResults.push([null, null, null]);
+                } else {
+                    const n = parseInt(c, 10);
+                    const arr = [];
+                    for (let k = 0; k < 3; k++) arr.push(k < n ? 1 : 0);
+                    this.coinResults.push(arr);
+                }
+            }
         } else {
-            // 格式 A：0/1 串，每 3 位一爻
+            // 0/1 位串格式：每 3 位一爻
             const bits = raw.split('');
             this.coinResults = [];
             for (let i = 0; i < 6; i++) {

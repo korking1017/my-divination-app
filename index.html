@@ -91,6 +91,7 @@
             font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.25s ease;
         }
         .mode-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .format-tab { font-size: 0.88rem; padding: 10px 6px; }
 
         .yao-input-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
 
@@ -419,17 +420,17 @@
 
             <!-- 快速输入 -->
             <div class="quick-input-panel" id="quickPanel">
-                <div class="quick-hint">
-                    按 <code>初→上</code> 顺序输入 6 组，每组 3 个数字（<code>1</code>=阳，<code>0</code>=阴），
-                    共 18 位。<br>
-                    例：<code>101</code> = 少阳（1阳2阴）｜<code>000</code> = 老阴（动爻）｜<code>111</code> = 老阳（动爻）
+                <div class="input-mode-tabs" style="margin-bottom:14px;">
+                    <button class="mode-tab active format-tab" data-format="bits">阴阳记号（18位）</button>
+                    <button class="mode-tab format-tab" data-format="count">阳面个数（6位）</button>
+                </div>
+                <div class="quick-hint" id="quickHint">
+                    按 <code>初→上</code> 顺序输入 <strong>18 个数字</strong>（<code>1</code>=阳，<code>0</code>=阴），每 3 个为一爻。<br>
+                    例：<code>111</code>=老阳(动)｜<code>100</code>=少阳｜<code>110</code>=少阴｜<code>000</code>=老阴(动)
                 </div>
                 <input type="text" class="quick-input-box" id="quickInput" maxlength="18"
-                       placeholder="101 000 111 101 011 010" autocomplete="off" inputmode="numeric">
+                       placeholder="111 000 100 100 110 011" autocomplete="off" inputmode="numeric">
                 <div class="quick-presets" id="quickPresets"></div>
-                <div style="text-align:center; font-size:0.8rem; color:var(--gray); margin-bottom:14px;">
-                    常用记法：阳=3 阳数、阴=2 阳数 —— 也可直接输入 6 个 0-3 的数字
-                </div>
                 <div class="quick-presets" id="quickPresets2"></div>
             </div>
 
