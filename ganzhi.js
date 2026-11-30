@@ -400,6 +400,9 @@ const GanZhiEngine = (function () {
             // 日
             tianGan: day.gan,
             riChen: day.zhi,
+            // riWuXing：日辰地支之五行。缺此字段将导致「日辰属undefined」，
+            // 且使各爻日辰旺衰（riState）恒为「平」，旺衰判断失准。
+            riWuXing: day.zhiWuXing,
             dayGan: day.gan,
             dayZhi: day.zhi,
             dayGanZhi: day.name,

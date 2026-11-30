@@ -132,7 +132,12 @@ class PaiguaEngine {
      */
     getDateInfo(date) {
         if (typeof GanZhiEngine !== 'undefined' && GanZhiEngine) {
-            return GanZhiEngine.getDateInfo(date);
+            const info = GanZhiEngine.getDateInfo(date);
+            // 防御：确保日辰五行等关键字段齐备，缺失则按地支反查补全
+            if (info && !info.riWuXing && info.riChen) {
+                info.riWuXing = PAIGUA_DB.diZhiWuXing[info.riChen];
+            }
+            return info;
         }
         // 降级：极简实现
         return {

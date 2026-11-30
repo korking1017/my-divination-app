@@ -3,11 +3,22 @@
 //  依传统六爻断卦法逐层分析：
 //   用神 → 原神/忌神/仇神 → 旺衰 → 空破 → 动爻 → 世应 → 伏神
 //   → 变爻回头生克 → 进退神 → 三合局 → 应期推算 → 综合断语
+//
+//  【断语原则】
+//   一、每一层分析都必须「据事而言」：结论由本卦实际排盘数据推出，
+//       不作笼统套语；同一段分析在不同卦中必有不同结论。
+//   二、每一层分析末尾附「结论」，并注明依据出处 —— 或经典原著，
+//       或名家注解（《增删卜易》野鹤老人、《卜筮正宗》王洪绪、
+//       《黄金策》刘基并王洪绪注等）。引文见 classics.js。
 // ============================================================
 
 // 统一取用数据库（浏览器与 Node 均可运行）
 const JIEGUA_DB = (typeof hexagramDatabase !== 'undefined') ? hexagramDatabase
           : ((typeof globalThis !== 'undefined' && globalThis.hexagramDatabase) ? globalThis.hexagramDatabase : {});
+
+// 统一取用典籍引证库
+const JIEGUA_CLASSICS = (typeof ClassicsDB !== 'undefined') ? ClassicsDB
+          : ((typeof globalThis !== 'undefined' && globalThis.ClassicsDB) ? globalThis.ClassicsDB : null);
 
 class JieGuaEngine {
     constructor() {
@@ -28,22 +39,11 @@ class JieGuaEngine {
             'others': { yong: '应爻', desc: '问其他事项，以应爻为用神' }
         };
 
-        // 六亲之间的生克关系（以卦宫五行为我）
-        // 说明：六亲生克随卦宫五行而定，故此处不硬编码，
-        //       实际推算时由各爻的五行实时判定（见 analyzeYongShen）。
-        this.liuQinRelation = {
-            '父母': { sheng: null, ke: null },
-            '兄弟': { sheng: null, ke: null },
-            '子孙': { sheng: null, ke: null },
-            '妻财': { sheng: null, ke: null },
-            '官鬼': { sheng: null, ke: null }
-        };
-
         // 五行生克
         this.SHENG = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
         this.KE = { '金': '木', '木': '土', '土': '水', '水': '火', '火': '金' };
 
-        // 六神释义
+        // 六神释义（辅断用，不据以独断吉凶）
         this.liuShenMeanings = {
             '青龙': '主喜庆、财喜、婚姻、正财、酒色',
             '朱雀': '主口舌、文书、信息、官非、惊恐',
@@ -72,7 +72,7 @@ class JieGuaEngine {
             6: '主上爻：主宗庙、祖先、墙宇、头面'
         };
 
-        // 各问事类型的断语要点
+        // 各问事类型的断语要点（皆据本卦数据判定，见 generateVerdict）
         this.questionGuides = {
             'wealth': {
                 title: '财运',
@@ -83,7 +83,7 @@ class JieGuaEngine {
             'career': {
                 title: '事业功名',
                 good: ['官鬼旺相有气', '官鬼持世或官爻动而生世', '父母爻旺相生官鬼（有名文书）'],
-                bad: ['官鬼休囚受克', '官鬼逢空破', '子孙旺动克官鬼（officials 忌子孙，主降职、失业）'],
+                bad: ['官鬼休囚受克', '官鬼逢空破', '子孙旺动克官鬼（功名忌子孙，主降职、失业）'],
                 extra: '官鬼为官职、丈夫、疾病；父母为文书印信，得父母生官则利功名。子孙克官鬼，主官非不遂、职务有失。'
             },
             'relationship': {
@@ -150,6 +150,58 @@ class JieGuaEngine {
     }
 
     // ==========================================================
+    //  引证辅助
+    // ==========================================================
+
+    /**
+     * 取得引证条目（带格式化出处）。无引证库时返回 null。
+     */
+    cite(id) {
+        if (!JIEGUA_CLASSICS) return null;
+        return JIEGUA_CLASSICS.getCite(id);
+    }
+
+    /**
+     * 取得某问事类型的经典依据
+     */
+    questionCites(questionType) {
+        if (!JIEGUA_CLASSICS) return [];
+        return JIEGUA_CLASSICS.getQuestionCites(questionType);
+    }
+
+    /**
+     * 格式化一条引证为「引文 —— 出处」的一行文字
+     */
+    citeLine(c) {
+        if (!c) return '';
+        return `「${c.quote}」—— ${c.formatted}`;
+    }
+
+    /**
+     * 生成「结论」块（含结论文本与依据引证）
+     * @param {string} conclusion 结论
+     * @param {object|string|Array} cites 引证条目或 id
+     */
+    buildConclusion(conclusion, cites) {
+        let t = `\n【结论】${conclusion}\n`;
+        const list = Array.isArray(cites) ? cites : (cites ? [cites] : []);
+        const resolved = list.map(c => (typeof c === 'string' ? this.cite(c) : c)).filter(Boolean);
+        // 去重：同一引文只列一次
+        const seen = new Set();
+        const unique = resolved.filter(c => {
+            const key = (c.quote || '') + '|' + (c.formatted || '');
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+        if (unique.length > 0) {
+            t += `【依据】\n`;
+            unique.forEach(c => { t += `· ${this.citeLine(c)}\n`; });
+        }
+        return t;
+    }
+
+    // ==========================================================
     //  主入口
     // ==========================================================
 
@@ -170,6 +222,10 @@ class JieGuaEngine {
 
         const yaos = paiguaResult.yaoData;
         const dateInfo = paiguaResult.dateInfo;
+
+        // 记录本次问事类型与性别，供各层分析取用依据与断法
+        this._currentQuestionType = questionType;
+        this._currentGender = gender;
 
         // 1. 定用神
         const yongShenType = this.getYongShenType(questionType, gender);
@@ -260,6 +316,8 @@ class JieGuaEngine {
         const yaos = paiguaResult.yaoData;
         const dateInfo = paiguaResult.dateInfo;
         const guaWuXing = paiguaResult.guaInfo.wuXing;
+        const questionType = this._currentQuestionType || 'others';
+        const gender = this._currentGender || 'male';
 
         // 用神对应的五行（以卦宫五行为「我」推六亲五行）
         // 兄弟=同我、子孙=我生、妻财=我克、父母=生我、官鬼=克我
@@ -295,6 +353,11 @@ class JieGuaEngine {
 
         let text = `【用神】${yongShenType}（${yongWuXing}）\n`;
         text += `${this.liuQinMeanings[yongShenType] || ''}\n`;
+        text += `取用依据：${this.getYongShenDesc(questionType, gender)}\n`;
+        const liuQinCite = JIEGUA_CLASSICS ? JIEGUA_CLASSICS.getLiuQinCite(yongShenType) : null;
+        if (liuQinCite) {
+            text += `六亲所主：${this.citeLine(liuQinCite)}\n`;
+        }
 
         // 用神不上卦 → 看伏神
         if (yongYaos.length === 0) {
@@ -304,8 +367,27 @@ class JieGuaEngine {
                 text += `伏神状态：${fu.status.status} —— ${fu.status.reasons.join('；')}。\n`;
                 text += `飞神为${fu.feiShenLiuQin}（${fu.feiShenDizhi}）${fu.feiShenLiuShen}。\n`;
                 text += `⚠️ 用神伏藏，事在暗处、尚未显明，须待冲开或值日方能显现。`;
+                // 结论据伏神的具体状态与飞神关系而定
+                const chongOfFu = JIEGUA_DB.diZhiLiuChong[fu.diZhiChar];
+                const heOfFu = JIEGUA_DB.getHe(fu.diZhiChar);
+                let fuConclusion = `用神${yongShenType}不上卦，伏于${fu.positionName}（${fu.dizhi}）之下，伏神状态为「${fu.status.status}」——${fu.status.reasons.join('；')}。`;
+                if (fu.status.status === '难出') {
+                    fuConclusion += `飞神${fu.feiShenLiuQin}${fu.feiShenDizhi}克伏神，伏而不出；所问之事暗昧未明、真相未现，眼下断其成败为时尚早。`;
+                } else if (fu.status.status === '克飞') {
+                    fuConclusion += `伏神${fu.dizhi}克飞神${fu.feiShenLiuQin}${fu.feiShenDizhi}，为「伏去生飞」之反象，有飞来克伏之忧；须待冲开之期（逢${chongOfFu}日或${heOfFu}日）方能转机。`;
+                } else if (fu.status.status === '易出') {
+                    fuConclusion += `飞神生伏神，伏神易出；所问之事虽暂伏于暗处，待值日或逢${chongOfFu}冲开之期即有着落，可望渐明。`;
+                } else {
+                    fuConclusion += `飞伏比和，伏神得位；用神虽伏，其气不弱，待出露之期（逢${fu.diZhiChar}日或${chongOfFu}日）事可有着落。`;
+                }
+                fuConclusion += `伏神之出，须待「出露、值日、冲飞」三者之一，此即「伏待出露，冲待合，合待冲」之义。`;
+                text += this.buildConclusion(fuConclusion, ['fuShen', 'fuShenTiJie']);
             } else {
                 text += '⚠️ 卦中既无用神，亦无伏神，此为「用神不上卦」之极象，所问之事难有着落，应另择时再占。';
+                text += this.buildConclusion(
+                    `卦中既无用神${yongShenType}亦无伏神，用神全无着落；此为用神不上卦之极象，所问之事难有着落，宜另择时再占，不可强断。`,
+                    ['yongShenBuShangGua', 'fuShen']
+                );
             }
             return {
                 text: text, type: yongShenType, yaos: [], strength: '弱', strengthScore: 0,
@@ -316,14 +398,21 @@ class JieGuaEngine {
 
         text += `\n卦中用神共 ${yongYaos.length} 处：\n`;
         let maxScore = 0, strongest = null;
+        const kongList = [], poList = [];
 
         yongYaos.forEach(y => {
             text += `\n▸ ${y.positionName}（${y.position}爻） ${y.dizhi} ${y.liuQin} ${y.symbol} ${y.liuShen}\n`;
             text += `  旺衰：${y.wangShuai.overall}（${y.wangShuai.overallText}）\n`;
             text += `  月建${y.wangShuai.yueJian}属${y.wangShuai.yueWuXing}→${y.wangShuai.yueState}；`;
             text += `日辰${y.wangShuai.riChen}属${y.wangShuai.riWuXing}→${y.wangShuai.riState}\n`;
-            if (y.kongPo.isKong) text += `  ⚠️ 旬空：${y.kongPo.note}——事虽有其形，yet 根基虚浮，待出空之日方能实在\n`;
-            if (y.kongPo.isPo) text += `  ⚠️ 月破：${y.kongPo.note}——本月内必受挫损，须待填实\n`;
+            if (y.kongPo.isKong) {
+                kongList.push(y);
+                text += `  ⚠️ 旬空：${y.kongPo.note}——事虽有其形，根基虚浮，待出空或冲空之日方能实在\n`;
+            }
+            if (y.kongPo.isPo) {
+                poList.push(y);
+                text += `  ⚠️ 月破：${y.kongPo.note}——本月内必受挫损，须待填实\n`;
+            }
             if (y.isChanging) {
                 text += `  🔄 动爻：${y.bianHua ? `化出${y.bianHua.dizhi} ${y.bianHua.liuQin}（${y.bianHua.diZhiWuXing}）` : '发动'}`;
                 if (y.bianHua) {
@@ -335,31 +424,77 @@ class JieGuaEngine {
             if (y.shiYing === '世') text += `  ⭐ 用神持世：事在自身，主事者即是当事人，得力顺手\n`;
             if (y.shiYing === '应') text += `  ⭐ 用神临应：事在对方，或对方主动\n`;
             if (y.anDong) text += `  🌑 暗动：静爻受日辰冲，暗中用事\n`;
+            const lsCite = JIEGUA_CLASSICS ? JIEGUA_CLASSICS.getLiuShenCite(y.liuShen) : null;
+            if (lsCite) {
+                text += `  六神所主：${y.liuShen}——${lsCite.quote}\n`;
+            }
 
             if (y.strength > maxScore) { maxScore = y.strength; strongest = y; }
         });
 
         // 原神
+        let yuanConclusion = null, yuanCites = [];
         if (yuanYaos.length > 0) {
             const yuanBest = yuanYaos.reduce((a, b) => (b.strength > a.strength ? b : a));
+            const yuanStrong = yuanBest.wangShuai.overall !== '极衰' && yuanBest.strength >= 3;
             text += `\n【原神】${yuanShenName}（生用神者）：`;
-            text += yuanBest.wangShuai.overall === '极衰' || yuanBest.strength < 3
-                ? '休囚无力，难以生扶用神\n'
-                : `${yuanBest.wangShuai.overall}有力，能生用神，是为助力\n`;
+            if (yuanStrong) {
+                text += `${yuanBest.wangShuai.overall}有力，能生用神，是为助力\n`;
+                yuanConclusion = `原神${yuanShenName}（${yuanBest.dizhi}）${yuanBest.wangShuai.overall}有力，得月建或日辰生扶，能生用神，是为助力；用神得此一援，其根气不虚。`;
+                yuanCites = ['yuanShenYouLi', 'yuanShen'];
+            } else {
+                text += `${yuanBest.wangShuai.overall}，难以生扶用神\n`;
+                yuanConclusion = `原神${yuanShenName}（${yuanBest.dizhi}）${yuanBest.wangShuai.overall}，无力生用神；纵有其神，亦「虽有如无」，用神只能自力承担。`;
+                yuanCites = ['yuanShenWuLi'];
+            }
+        } else {
+            text += `\n【原神】${yuanShenName || '—'}：卦中不见原神。\n`;
+            yuanConclusion = `卦中不见原神${yuanShenName || ''}，用神无生扶之源；纵有日月动爻生扶，亦属外力补救，根基不固。`;
+            yuanCites = ['yuanShen'];
         }
+
         // 忌神
+        let jiConclusion = null, jiCites = [];
         if (jiYaos.length > 0) {
             const jiBest = jiYaos.reduce((a, b) => (b.strength > a.strength ? b : a));
             text += `【忌神】${jiShenName}（克用神者）：`;
-            text += jiBest.isChanging
-                ? `发动有力，正克用神，主事有阻、须格外谨慎\n`
-                : `${jiBest.wangShuai.overall}，${jiBest.strength >= 5 ? '有力克用，为事之患' : '力弱不足为患'}\n`;
+            if (jiBest.isChanging) {
+                text += `发动有力，正克用神，主事有阻、须格外谨慎\n`;
+                jiConclusion = `忌神${jiShenName}（${jiBest.dizhi}）发动而克用神，是为事之患；用神受动爻之克，所谋必有阻滞，须格外谨慎。`;
+                jiCites = ['jiShenYouLi', 'jiShen'];
+            } else if (jiBest.strength >= 5) {
+                text += `${jiBest.wangShuai.overall}，有力克用，为事之患\n`;
+                jiConclusion = `忌神${jiShenName}（${jiBest.dizhi}）虽静而${jiBest.wangShuai.overall}，有力克制用神，暗中掣肘，为事之患。`;
+                jiCites = ['jiShenYouLi'];
+            } else {
+                text += `${jiBest.wangShuai.overall}，力弱不足为患\n`;
+                jiConclusion = `忌神${jiShenName}（${jiBest.dizhi}）${jiBest.wangShuai.overall}，无力克用，此忌神「乃无力之忌神」，不足为患。`;
+                jiCites = ['jiShenWuLi'];
+            }
+        } else {
+            text += `【忌神】${jiShenName || '—'}：卦中不见忌神。\n`;
+            jiConclusion = `卦中不见忌神${jiShenName || ''}，用神无人克制；其成败全看自身旺衰与原神扶助。`;
+            jiCites = ['jiShen'];
         }
+
         // 仇神
+        let chouConclusion = null, chouCites = [];
         if (chouYaos.length > 0) {
             const cBest = chouYaos.reduce((a, b) => (b.strength > a.strength ? b : a));
             text += `【仇神】${chouShenName}（克原神者）：${cBest.wangShuai.overall}`;
-            text += cBest.strength >= 5 ? '，克伤原神，断了生扶之路，为事之忌\n' : '，力弱，暂不足为患\n';
+            if (cBest.strength >= 5) {
+                text += '，克伤原神，断了生扶之路，为事之忌\n';
+                chouConclusion = `仇神${chouShenName}（${cBest.dizhi}）${cBest.wangShuai.overall}，克伤原神而助忌神，断了生扶之路；用神遂无根，是为事之忌。`;
+                chouCites = ['chouShen'];
+            } else {
+                text += '，力弱，暂不足为患\n';
+                chouConclusion = `仇神${chouShenName}（${cBest.dizhi}）${cBest.wangShuai.overall}，克原神之力不足，暂未为患，然其一动即须留意。`;
+                chouCites = ['chouShen'];
+            }
+        } else {
+            text += `【仇神】${chouShenName || '—'}：卦中不见仇神。\n`;
+            chouConclusion = `卦中不见仇神${chouShenName || ''}，原神得保，生扶之路未被切断。`;
+            chouCites = ['chouShen'];
         }
 
         // 综合定性
@@ -372,11 +507,49 @@ class JieGuaEngine {
 
         text += `\n【用神总评】${strengthText}（综合力量 ${maxScore.toFixed(1)}/10）`;
 
+        // ---- 用神层结论：逐条据本卦数据而定 ----
+        let conclusion = `用神${yongShenType}共现于卦中 ${yongYaos.length} 处：`;
+        // 逐爻列出用神实况（位置、地支、旺衰），使结论随卦而异
+        yongYaos.forEach(y => {
+            const flags = [];
+            if (y.kongPo.isKong) flags.push('逢旬空');
+            if (y.kongPo.isPo) flags.push('逢月破');
+            if (y.isChanging) flags.push('发动');
+            if (y.shiYing === '世') flags.push('持世');
+            if (y.shiYing === '应') flags.push('临应');
+            if (y.anDong) flags.push('暗动');
+            conclusion += `${y.positionName}${y.dizhi}${flags.length ? '（' + flags.join('、') + '）' : ''}为${y.wangShuai.overall}；`;
+        });
+        if (strongest) {
+            conclusion += `以${strongest.positionName}（${strongest.dizhi}）一处最旺（${strongest.wangShuai.overall}，${strongest.wangShuai.overallText}）。`;
+        }
+        if (kongList.length > 0) {
+            const k = kongList[0];
+            conclusion += `其中${k.positionName}${k.dizhi}逢旬空，事有其形而根基虚浮，待冲空或出空之期方能实在。`;
+        }
+        if (poList.length > 0) {
+            const p = poList[0];
+            conclusion += `${p.positionName}${p.dizhi}逢月破，本月内必受挫损，须待填实之期。`;
+        }
+        // 逐条纳入原神/忌神/仇神的实际结论
+        if (yuanConclusion) conclusion += yuanConclusion;
+        if (jiConclusion) conclusion += jiConclusion;
+        if (chouConclusion) conclusion += chouConclusion;
+        conclusion += `按${strengthText}之断，此事${strength === '强' || strength === '中强' ? '可成，宜及时着手' : (strength === '中和' ? '成败全在人为与时机' : '多阻滞，宜守宜缓、待时而动')}。`;
+
+        text += this.buildConclusion(conclusion, [
+            'yongShenDaiBu',
+            kongList.length > 0 ? 'xunKongChongKong' : null,
+            poList.length > 0 ? 'yuePo' : null,
+            yuanConclusion ? yuanCites[0] : null
+        ].filter(Boolean));
+
         return {
             text: text, type: yongShenType, yaos: yongYaos, strongest: strongest,
             strength: strength, strengthScore: maxScore,
             yuanShen: yuanShenName, jiShen: jiShenName, chouShen: chouShenName,
-            inFuShen: false
+            inFuShen: false,
+            yuanConclusion, jiConclusion, chouConclusion
         };
     }
 
@@ -419,12 +592,18 @@ class JieGuaEngine {
         if (changingYaos.length === 0) {
             return {
                 hasChanging: false,
-                text: '【动爻】本卦为静卦，无爻发动。\n\n静卦主事体安定、格局已定，短期无明显变化。当以下卦之体为主，察其旺衰空破为断。',
+                text: '【动爻】本卦为静卦，无爻发动。\n\n静卦主事体安定、格局已定，短期无明显变化。当以下卦之体为主，察其旺衰空破为断。'
+                    + this.buildConclusion(
+                        '本卦六爻皆静，事体格局已定，无变数亦无进退；成败全看用神旺衰空破，当以下卦之体为主断之。',
+                        ['wuYaoAn', 'yongShenDaiBu']
+                    ),
                 positions: []
             };
         }
 
         let text = `【动爻】卦中${changingYaos.length}爻发动：\n`;
+        const huiTouKeList = [], huiTouShengList = [], jinList = [], tuiList = [];
+        const kongChanging = [], poChanging = [];
 
         changingYaos.forEach(position => {
             const y = yaos.find(v => v.position === position);
@@ -436,13 +615,23 @@ class JieGuaEngine {
             text += `  ${this.liuShenMeanings[y.liuShen] || ''}\n`;
             text += `  ${this.positionMeanings[position] || ''}\n`;
             text += `  旺衰：${y.wangShuai.overall}（${y.wangShuai.overallText}）\n`;
-            if (y.kongPo.isKong) text += '  ⚠️ 动而逢空：发动无力，所求之事虚而不实、虎头蛇尾\n';
-            if (y.kongPo.isPo) text += '  ⚠️ 动而逢破：动则有伤，事必受挫\n';
+            if (y.kongPo.isKong) {
+                kongChanging.push(y);
+                text += '  ⚠️ 动而逢空：发动无力，所求之事虚而不实、虎头蛇尾\n';
+            }
+            if (y.kongPo.isPo) {
+                poChanging.push(y);
+                text += '  ⚠️ 动而逢破：动则有伤，事必受挫\n';
+            }
 
             if (y.bianHua) {
                 text += `  🔄 变出：${y.bianHua.dizhi} ${y.bianHua.liuQin}（${y.bianHua.diZhiWuXing}，${y.bianHua.wangShuai.overall}）\n`;
                 const ht = this.getHuiTou(y);
                 text += `  ${ht.text}\n`;
+                if (ht.type === 'huiTouKe') huiTouKeList.push(y);
+                if (ht.type === 'huiTouSheng') huiTouShengList.push(y);
+                if (ht.type === 'huaSheng') jinList.push(y);
+                if (ht.type === 'huaKe') tuiList.push(y);
             }
             if (y.shiYing === '世') text += '  ⭐ 世爻发动：事在自身主动求变，变动之力大\n';
             if (y.shiYing === '应') text += '  ⭐ 应爻发动：对方主动变化，事由来彼端\n';
@@ -456,31 +645,74 @@ class JieGuaEngine {
 
         // 动爻组合形态
         text += '\n【动爻组合】\n';
+        let comboConclusion = '';
         if (changingYaos.length === 1) {
             const y = yaos.find(v => v.position === changingYaos[0]);
             text += '独发之爻：主事专一，此爻即为事情之枢机，吉凶全系于此。当细察该爻之旺衰与所化之爻。\n';
             if (y && y.shiYing === '世') text += '世爻独发，主自身主动求变，事在人为，可图。\n';
             if (y && y.shiYing === '应') text += '应爻独发，主变数在对方，宜静候其动、不可强求。\n';
+            comboConclusion = y
+                ? `独发之爻在${y.positionName}（${y.dizhi} ${y.liuQin}），事之枢机全系此爻；此爻${y.wangShuai.overall}，${y.shiYing === '世' ? '且在世位，主自身主动求变，事在人为，可图' : (y.shiYing === '应' ? '而在应位，主变数在对方，宜静候其动' : '不在世应之位，宜单从此爻之生克断之')}。`
+                : '独发之爻为事之枢机，吉凶全系于此爻。';
         } else if (changingYaos.length === 2) {
             text += '两爻互变：主事有两方牵连，一来一往、进退有据。\n';
+            comboConclusion = `卦中二爻发动，事有两方牵连，一来一往、进退有据；宜权衡两爻之生克缓急，勿专执一方。`;
         } else if (changingYaos.length === 3) {
             text += '三爻齐动：主事体变化较大，多方牵扯，进退失据之象。\n';
+            comboConclusion = `卦中三爻齐动，事体变化较大而多方牵扯，进退失据；主事多而不专，宜先定主次、聚焦一事。`;
         } else if (changingYaos.length === 4) {
             text += '四爻交动：主事纷繁，局面复杂难理，宜守不宜进。\n';
+            comboConclusion = `卦中四爻交动，事机纷繁、局面复杂难理；变动太剧，宜守成不宜进取。`;
         } else {
             text += '五爻以上皆动：主变局剧烈，事已脱离常轨，须另作绸缪、随机应变。\n';
+            comboConclusion = `卦中五爻以上皆动，变局剧烈，事已脱离常轨；须另作绸缪、随机应变，不可拘执旧方。`;
         }
 
         // 上下卦动爻分布（内卦动为事起、外卦动为事去）
         const neiMoving = changingYaos.filter(p => p <= 3);
         const waiMoving = changingYaos.filter(p => p >= 4);
         text += `\n【动静分界】内卦动 ${neiMoving.length} 爻，外卦动 ${waiMoving.length} 爻。`;
-        text += neiMoving.length > 0 && waiMoving.length > 0
-            ? '内外皆动，事由内部起而外部应之，多为反复折腾。'
-            : (neiMoving.length > 0 ? '内卦动、外卦静，事起于内而安于外，先难后易之象。' : '外卦动、内卦静，事起于外，内守可安。');
+        let dongJingConclusion = '';
+        if (neiMoving.length > 0 && waiMoving.length > 0) {
+            text += '内外皆动，事由内部起而外部应之，多为反复折腾。';
+            dongJingConclusion = '内外卦皆有动爻，事由内部起而外部应之，反复折腾之象；宜防事多反复、难以一决。';
+        } else if (neiMoving.length > 0) {
+            text += '内卦动、外卦静，事起于内而安于外，先难后易之象。';
+            dongJingConclusion = '内卦动而外卦静，事起于内而安于外，先难后易；宜以静制动、待外应而后定。';
+        } else {
+            text += '外卦动、内卦静，事起于外，内守可安。';
+            dongJingConclusion = '外卦动而内卦静，事起于外而内守可安；变数在外，须防外来的牵扯。';
+        }
         text += '\n';
 
-        return { hasChanging: true, text: text, positions: changingYaos };
+        // ---- 动爻层结论 ----
+        let conclusion = '';
+        if (huiTouKeList.length > 0) {
+            const y = huiTouKeList[0];
+            conclusion += `动爻${y.positionName}（${y.dizhi}）化出${y.bianHua.dizhi}，为回头克；动为事之始、变为事之终，此变卦反噬其身，用神虽旺亦难称心，是本次动爻中最凶之象。`;
+        } else if (huiTouShengList.length > 0) {
+            const y = huiTouShengList[0];
+            conclusion += `动爻${y.positionName}（${y.dizhi}）化出${y.bianHua.dizhi}，为回头生；事虽发动而愈变愈好，有转机之象。`;
+        } else {
+            conclusion += `卦中${changingYaos.length}爻发动，未见回头生克之凶象，变动本身尚属顺遂。`;
+        }
+        if (kongChanging.length > 0) {
+            conclusion += `其中${kongChanging[0].positionName}动而逢空，发动无力，所求虚而不实、虎头蛇尾。`;
+        }
+        if (poChanging.length > 0) {
+            conclusion += `${poChanging[0].positionName}动而逢破，动则有伤，事必受挫。`;
+        }
+        conclusion += comboConclusion + dongJingConclusion;
+
+        text += this.buildConclusion(conclusion, [
+            'huiTou',
+            huiTouShengList.length > 0 ? 'huTouSheng' : null,
+            kongChanging.length > 0 ? 'xunKongDongErChong' : null,
+            poChanging.length > 0 ? 'yuePo' : null,
+            'duFa'
+        ].filter(Boolean));
+
+        return { hasChanging: true, text: text, positions: changingYaos, conclusion };
     }
 
     // ==========================================================
@@ -515,7 +747,7 @@ class JieGuaEngine {
             relText = '世克应爻，主我能制约对方、主动权在我，成事可期。';
         } else if (sheng[yw] === sw) {
             relation = '应生世';
-            relText = '应生世爻，主对方主动来就我、有助於我，事有外应相助。';
+            relText = '应生世爻，主对方主动来就我、于我有助，事有外应相助。';
         } else {
             relation = '应克世';
             relText = '应克世爻，主受制于对方、被动受压，事多阻逆。';
@@ -529,18 +761,46 @@ class JieGuaEngine {
         text += `${relText}\n`;
 
         // 世应动静
-        if (shi.isChanging && !ying.isChanging) text += '世动应静：主我方主动、变化在我，进退可自主，利于果断。\n';
-        else if (!shi.isChanging && ying.isChanging) text += '应动世静：主对方主动生变，我宜静观其变、不宜妄动。\n';
-        else if (shi.isChanging && ying.isChanging) text += '世应皆动：双方均在变动，事多反复，须防节外生枝。\n';
-        else text += '世应皆静：格局已定，静中守成为上。\n';
+        let dongConclusion = '';
+        if (shi.isChanging && !ying.isChanging) {
+            text += '世动应静：主我方主动、变化在我，进退可自主，利于果断。\n';
+            dongConclusion = '世动应静，变动在我，进退可自主，利于果断；此事主动权在己。';
+        } else if (!shi.isChanging && ying.isChanging) {
+            text += '应动世静：主对方主动生变，我宜静观其变、不宜妄动。\n';
+            dongConclusion = '应动世静，对方主动生变；宜静观其变、不宜妄动，操之过急反受其累。';
+        } else if (shi.isChanging && ying.isChanging) {
+            text += '世应皆动：双方均在变动，事多反复，须防节外生枝。\n';
+            dongConclusion = '世应皆动，双方均在变动，事多反复、须防节外生枝。';
+        } else {
+            text += '世应皆静：格局已定，静中守成为上。\n';
+            dongConclusion = '世应皆静，格局已定，静中守成为上，不宜另生事端。';
+        }
 
         // 世应冲合
-        if (JIEGUA_DB.isChong(shi.diZhiChar, ying.diZhiChar)) {
+        let chongHeConclusion = '';
+        const isChong = JIEGUA_DB.isChong(shi.diZhiChar, ying.diZhiChar);
+        const isHe = JIEGUA_DB.isHe(shi.diZhiChar, ying.diZhiChar);
+        if (isChong) {
             text += '⚠️ 世应相冲：两相扞格、聚少离多，或意见相左、聚散无常。\n';
+            chongHeConclusion = '世应相冲，两相扞格，主意见相左、聚少离多、聚散无常。';
         }
-        if (JIEGUA_DB.isHe(shi.diZhiChar, ying.diZhiChar)) {
+        if (isHe) {
             text += '世应相合：两情相悦、心意相通，易于合作、结成。\n';
+            chongHeConclusion = '世应相合，心意相通，易于合作、结成；' + chongHeConclusion;
         }
+
+        // ---- 世应层结论 ----
+        let conclusion = `世爻${shi.dizhi}${shi.liuQin}（${shi.wangShuai.overall}），应爻${ying.dizhi}${ying.liuQin}（${ying.wangShuai.overall}），二者${relation}：${relText.replace(/。$/, '')}。`;
+        conclusion += dongConclusion;
+        if (chongHeConclusion) conclusion += chongHeConclusion;
+        else conclusion += '世应之间既不冲不合，双方各行其是，全看用神自身旺衰定成败。';
+
+        text += this.buildConclusion(conclusion, [
+            'shiYing',
+            'shiYingXiangSheng',
+            isChong ? 'shiYingJiKong' : null,
+            isHe ? 'shiYingXiangSheng' : null
+        ].filter(Boolean));
 
         return { text: text, shi: shi, ying: ying, relation: relation, relationText: relText };
     }
@@ -555,18 +815,38 @@ class JieGuaEngine {
     analyzeFuShen(paiguaResult, yongShenType) {
         const fuShenList = paiguaResult.fuShen || [];
         if (fuShenList.length === 0) {
-            return { text: '【伏神】卦中六亲俱全，无伏神之事。', list: [] };
+            return {
+                text: '【伏神】卦中六亲俱全，无伏神之事。'
+                    + this.buildConclusion(
+                        '卦中六亲俱全，用神已在卦中明现，无伏神暗昧之象；所问之事已见端倪，当径以用神旺衰断之。',
+                        ['fuShenJiChu']
+                    ),
+                list: []
+            };
         }
 
         let text = '【伏神】卦中六亲不全，有伏神藏于卦下：\n';
+        const isYong = [];
         fuShenList.forEach(f => {
             text += `\n▸ 伏${f.liuQin}于${f.positionName}：${f.dizhi}（${f.diZhiWuXing}，${f.wangShuai.overall}）\n`;
             text += `  飞神：${f.feiShenLiuQin}（${f.feiShenDizhi}）${f.feiShenLiuShen}\n`;
             text += `  ${f.status.reasons.join('；')}。\n`;
             if (f.liuQin === yongShenType) {
+                isYong.push(f);
                 text += `  ⭐ 此即用神伏藏，所问之事暗昧未明、须待冲开（逢值日或冲动之爻）方能显现。\n`;
             }
         });
+
+        // ---- 伏神层结论 ----
+        let conclusion = '';
+        let cites = ['fuShen', 'fuShenTiJie'];
+        if (isYong.length > 0) {
+            const f = isYong[0];
+            conclusion = `用神${f.liuQin}伏于${f.positionName}（${f.dizhi}）之下，${f.status.status}：${f.status.reasons.join('；')}。所问之事暗昧未明、真相未现，须待伏神出露、值日或冲开飞神之后方能显现，眼下难断成败。`;
+        } else {
+            conclusion = `卦中缺${fuShenList.map(f => f.liuQin).join('、')}，伏而不现；伏神为用神之外所欠缺之事，虽非问事之本体，亦须待出露之期方有着落。`;
+        }
+        text += this.buildConclusion(conclusion, cites);
 
         return { text: text, list: fuShenList };
     }
@@ -581,9 +861,12 @@ class JieGuaEngine {
     analyzeHeJu(paiguaResult) {
         const yaos = paiguaResult.yaoData;
         const allZhi = yaos.map(y => y.diZhiChar);
+        const shi = yaos.find(y => y.shiYing === '世');
 
         let text = '【三合局 / 六合】\n';
         let found = false;
+        const conclusions = [];
+        const cites = [];
 
         // 三合局
         for (const bh of JIEGUA_DB.BAN_HE) {
@@ -591,25 +874,49 @@ class JieGuaEngine {
             if (members.length === 2) {
                 found = true;
                 const missing = bh.set.find(z => !allZhi.includes(z));
+                const shiIn = members.includes(shi?.diZhiChar);
                 text += `▸ ${bh.name}半合（${members.join('、')}）化${bh.wuXing}，尚缺${missing}。`;
                 text += `半合之力虽有而未尽，须待${missing}出现或值日方能成局。\n`;
+                conclusions.push(`${bh.name}半合成局（${members.join('、')}），尚缺${missing}，化${bh.wuXing}；其力虽有而未尽，须待${missing}出现或值日方能成局，此即「虚三待用」之象。`);
+                cites.push('heJu', 'heJuHuaJu');
             } else if (members.length === 3) {
                 found = true;
+                const shiIn = members.includes(shi?.diZhiChar);
                 text += `▸ ${bh.name}三合成局（${members.join('、')}）化${bh.wuXing}，力量雄厚，主相关之事大能成。\n`;
+                conclusions.push(`${bh.name}三合成局（${members.join('、')}）化${bh.wuXing}，三爻齐备、力量雄厚；${shiIn ? '世爻在局中，其力更专，相关之事大能成' : '世爻不在局内，须待局生世爻则吉、局克世爻则凶'}。`);
+                cites.push('heJuShiWei', 'heJuHuaJu');
             }
         }
 
-        // 六合
+        // 六合（每对只列一次）
+        const hePairs = [];
+        const heSeen = new Set();
         yaos.forEach(y => {
             const he = JIEGUA_DB.getHe(y.diZhiChar);
             if (he && allZhi.includes(he) && he !== y.diZhiChar) {
                 const other = yaos.find(v => v.diZhiChar === he);
-                found = true;
-                text += `▸ ${y.positionName}${y.diZhiChar} 与 ${other.positionName}${he} 相合（六合），主两爻关联紧密、互相牵绊。\n`;
+                const key = [y.diZhiChar, he].sort().join('-');
+                if (other && !heSeen.has(key)) {
+                    heSeen.add(key);
+                    found = true;
+                    hePairs.push({ y, other, he });
+                    text += `▸ ${y.positionName}${y.diZhiChar} 与 ${other.positionName}${he} 相合（六合），主两爻关联紧密、互相牵绊。\n`;
+                }
             }
         });
+        if (hePairs.length > 0) {
+            const p = hePairs[0];
+            conclusions.push(`${p.y.positionName}${p.y.diZhiChar}与${p.other.positionName}${p.he}六合相合，两爻关联紧密、互相牵绊；动爻逢合则被绊住而不能动，静爻逢合则得合而起。`);
+            cites.push('liuHe', 'heZhuSheng');
+        }
 
-        if (!found) text += '卦中无明显三合局或六合之象，各爻独立不相牵引。';
+        if (!found) {
+            text += '卦中无明显三合局或六合之象，各爻独立不相牵引。';
+            conclusions.push('卦中既无三合局亦无六合，各爻独立不相牵引；其成败纯以用神自身旺衰与日月生克为断，无外援可恃。');
+            cites.push('wuXingFenBu');
+        }
+
+        text += this.buildConclusion(conclusions.join(''), cites);
 
         return { text: text };
     }
@@ -638,13 +945,42 @@ class JieGuaEngine {
         if (d.yueWuXing === d.riWuXing) {
             text += `月日同属${d.yueWuXing}，${d.yueWuXing}气极旺，卦中${d.yueWuXing}爻最有力。\n`;
         }
+
+        // 找出卦中最旺与最弱的五行
+        const counts = Object.entries(s.wuXingCount).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+        const strongestWx = counts.length ? counts[0][0] : null;
+        const weakestWx = counts.length ? counts[counts.length - 1][0] : null;
+
         // 卦宫五行与月建关系
         const guaWx = paiguaResult.guaInfo.wuXing;
-        const state = this.liuQinRelation ? this.getWuXingState(guaWx, d.yueWuXing) : '平';
+        const state = this.getWuXingState(guaWx, d.yueWuXing);
         text += `本卦属${guaWx}，于月建${d.yueWuXing}为「${state}」。`;
-        if (state === '旺' || state === '相') text += '卦体得月令相助，事有根基。';
-        else if (state === '死' || state === '囚') text += '卦体失令，事体根基不固，多受外部制约。';
-        else text += '卦体于月令平平，事在半成半败之间。';
+        let guaConclusion = '';
+        if (state === '旺' || state === '相') {
+            text += '卦体得月令相助，事有根基。';
+            guaConclusion = `本卦${paiguaResult.guaInfo.name}属${guaWx}，于月建${d.yueJian}（${d.yueWuXing}）为「${state}」，卦体得月令相助，事有根基而不易被动摇。`;
+        } else if (state === '死' || state === '囚') {
+            text += '卦体失令，事体根基不固，多受外部制约。';
+            guaConclusion = `本卦${paiguaResult.guaInfo.name}属${guaWx}，于月建${d.yueJian}（${d.yueWuXing}）为「${state}」，卦体失令、根基不固，多受外部制约，须赖用神自身与日月动爻之力挽回。`;
+        } else {
+            text += '卦体于月令平平，事在半成半败之间。';
+            guaConclusion = `本卦${paiguaResult.guaInfo.name}属${guaWx}，于月建${d.yueJian}（${d.yueWuXing}）为「${state}」，卦体于月令平平，事在半成半败之间，全看用神旺衰与日月生扶。`;
+        }
+
+        // ---- 五行层结论 ----
+        let conclusion = `卦中六爻纳甲之五行，以${strongestWx || '—'}为多（${s.wuXingCount[strongestWx] || 0}爻），`;
+        if (weakestWx && weakestWx !== strongestWx) {
+            conclusion += `以${weakestWx}为少（${s.wuXingCount[weakestWx]}爻）；`;
+        }
+        conclusion += guaConclusion;
+        if (d.yueWuXing === d.riWuXing) {
+            conclusion += `月建与日辰同属${d.yueWuXing}，日月一气，${d.yueWuXing}之气极旺：卦中属${d.yueWuXing}之爻最得力，属此五行者得势，反之者受制。`;
+        } else {
+            conclusion += `月建属${d.yueWuXing}、日辰属${d.riWuXing}，月令与日辰不同气：得月建者得其时、得日辰者得其日，二者不可偏废，须合看爻之旺衰。`;
+        }
+        conclusion += `本卦五行既如上列，则用神之取用当以实际爻位之五行生克为准，不可以卦象五行之偏胜妄断。`;
+
+        text += this.buildConclusion(conclusion, ['wuXingFenBu', 'yueJianMingLing', 'riChenZhuZai']);
 
         return text;
     }
@@ -696,25 +1032,34 @@ class JieGuaEngine {
         let text = '【应期推算】\n';
 
         const hints = [];
+        const conclusions = [];
+        const cites = ['yingQiFuZhi'];
 
         // 1. 用神旺相之支 → 以该支对应之日/月为应期
         if (yongShen.yaos && yongShen.yaos.length > 0) {
             const best = yongShen.strongest || yongShen.yaos[0];
             const zhi = best.diZhiChar;
             const chong = JIEGUA_DB.diZhiLiuChong[zhi];
+            const he = JIEGUA_DB.getHe(zhi);
 
             // 冲空之期
             if (best.kongPo.isKong) {
                 hints.push(`用神${zhi}逢旬空，须待「冲空」之期方能填实，即逢${chong}日或${chong}月事乃有着落；`);
+                conclusions.push(`用神${zhi}旬空，须待「冲空」之期方能填实，即逢${chong}日或${chong}月，事乃有着落。`);
+                cites.push('xunKongChongKong');
             }
             if (best.kongPo.isPo) {
                 hints.push(`用神${zhi}逢月破，须待填实之期（逢${zhi}日/月或填实之神）方能转机；`);
+                conclusions.push(`用神${zhi}逢月破，须待填实之期（逢${zhi}日／月，或逢与月破相合之支）方能转机。`);
+                cites.push('yuePo', 'yingQiPo');
             }
             // 逢值日
             hints.push(`用神值日之期：逢${zhi}日、${zhi}月（${zhi}所值之月令）事得应验；`);
             // 合住
-            const he = JIEGUA_DB.getHe(zhi);
             hints.push(`用神${zhi}逢${he}相合，或有牵绊、待冲开之期（逢${chong}）方能转动；`);
+            cites.push('yingQiHe');
+
+            conclusions.push(`用神值日之期：逢${zhi}日、${zhi}月事得应验；而用神${zhi}又逢${he}相合，事被合住，须待冲开之期（逢${chong}）方能转动。`);
         }
 
         // 2. 动爻化出之爻
@@ -725,6 +1070,8 @@ class JieGuaEngine {
                 if (y && y.bianHua) {
                     const hz = y.bianHua.diZhiChar;
                     hints.push(`动爻${y.positionName}化出${hz}，应期或在逢${hz}日时；`);
+                    conclusions.push(`动爻${y.positionName}化出${hz}，其应期或在逢${hz}日时；变爻只作用于本动爻，不及他爻，故此期专主该爻之事。`);
+                    cites.push('yingQiFuZhi');
                 }
             });
         }
@@ -734,10 +1081,13 @@ class JieGuaEngine {
         if (qi) {
             if (qi.level === '旺' || qi.level === '偏旺') {
                 hints.push('卦气旺相，事体进展迅速，应期多在近三日内或逢用神值日之时；');
+                conclusions.push(`卦气${qi.level}，事体进展迅速，应期多在近三日内，或逢用神值日之时。`);
             } else if (qi.level === '衰' || qi.level === '偏衰') {
                 hints.push('卦气衰弱，事体进展迟缓，应期须待生扶之月日，缓则应、久则成；');
+                conclusions.push(`卦气${qi.level}，事体进展迟缓，应期须待生扶之月日，缓则应、久则成。`);
             } else {
                 hints.push('卦气平和，事体依常理而进，应期约在一月之内或逢用神值日之时；');
+                conclusions.push(`卦气平和，事体依常理而进，应期约在一月之内，或逢用神值日之时。`);
             }
         }
 
@@ -746,6 +1096,12 @@ class JieGuaEngine {
 
         text += hints.map(h => '· ' + h + '\n').join('');
         text += '\n※ 应期推算以「逢值、逢合、逢冲、逢墓」及节令为纲，具体日期需结合问事实际进程灵活变通。';
+
+        text += this.buildConclusion(
+            conclusions.join('') || '用神未明，应期无从推算。',
+            cites
+        );
+        text += `\n※ 远事定之以年月，近事应之于日时——应期远近当分。`;
 
         return { text: text, hints: hints };
     }
@@ -816,12 +1172,102 @@ class JieGuaEngine {
         text += `【结论】${level} —— ${levelText}\n\n`;
         text += `【断语依据】\n${reasons.map(r => '· ' + r).join('\n')}\n\n`;
 
+        // ---- 结论之依据：经典原著 ----
+        const qCites = this.questionCites(questionType);
+        if (qCites.length > 0) {
+            text += `【取用与断法依据】\n`;
+            qCites.forEach(c => { text += `· ${this.citeLine(c)}\n`; });
+            text += '\n';
+        }
+
         text += `【${guide.title}断法要点】\n`;
         text += `宜：${guide.good.map(g => '· ' + g).join('\n')}\n`;
         text += `忌：${guide.bad.map(g => '· ' + g).join('\n')}\n`;
         text += `补充：${guide.extra}\n`;
 
+        // 本卦实际符合哪几条「宜 / 忌」——据数据列出
+        const matched = this.matchGuideRules(paiguaResult, yongShen, questionType);
+        if (matched.good.length || matched.bad.length) {
+            text += `\n【本卦实况对照】\n`;
+            matched.good.forEach(g => { text += `✔ 合于「宜」：${g}\n`; });
+            matched.bad.forEach(g => { text += `✘ 合于「忌」：${g}\n`; });
+        }
+
         return { text: text, level: level, score: score, reasons: reasons, guide: guide };
+    }
+
+    /**
+     * 依本卦实际数据，检查问事断法要点中「宜 / 忌」哪些条符合
+     */
+    matchGuideRules(paiguaResult, yongShen, questionType) {
+        const good = [], bad = [];
+        const yaos = paiguaResult.yaoData || [];
+        const yongYaos = yongShen.yaos || [];
+        const has = (lq, pred) => yaos.some(y => y.liuQin === lq && pred(y));
+
+        // 通用：旺相 / 空破 / 持世
+        if (yongYaos.some(y => y.wangShuai.overall === '极旺' || y.wangShuai.overall === '旺')) {
+            good.push(`用神${yongShen.type}旺相有气`);
+        }
+        if (yongYaos.some(y => y.kongPo.isKong)) bad.push('用神逢旬空（虚而不实）');
+        if (yongYaos.some(y => y.kongPo.isPo)) bad.push('用神逢月破（本期受挫）');
+        if (has(yongShen.type, y => y.shiYing === '世')) good.push('用神持世');
+        if (has(yongShen.type, y => y.shiYing === '应')) good.push('用神临应');
+
+        switch (questionType) {
+            case 'wealth':
+                if (has('兄弟', y => y.isChanging && y.strength >= 5)) bad.push('兄爻旺动克财（破财、竞争）');
+                if (has('子孙', y => y.isChanging && y.strength >= 5)) good.push('子孙旺动生财');
+                break;
+            case 'career':
+                if (has('子孙', y => y.isChanging && y.strength >= 5)) bad.push('子孙旺动克官鬼（功名忌子孙）');
+                if (has('父母', y => y.wangShuai.overall === '旺' || y.wangShuai.overall === '极旺')) good.push('父母爻旺相生官鬼（有名文书）');
+                break;
+            case 'relationship': {
+                const shi = yaos.find(y => y.shiYing === '世');
+                const ying = yaos.find(y => y.shiYing === '应');
+                if (shi && ying) {
+                    if (JIEGUA_DB.isChong(shi.diZhiChar, ying.diZhiChar)) bad.push('世应相冲（聚少离多）');
+                    if (JIEGUA_DB.isHe(shi.diZhiChar, ying.diZhiChar)) good.push('世应相合（两情相悦）');
+                }
+                break;
+            }
+            case 'health': {
+                const sun = yaos.filter(y => y.liuQin === '子孙');
+                const gui = yaos.filter(y => y.liuQin === '官鬼');
+                if (sun.some(y => y.wangShuai.overall === '旺' || y.wangShuai.overall === '极旺')) good.push('子孙旺相得位（医药有效）');
+                if (gui.some(y => y.wangShuai.overall === '旺' || y.wangShuai.overall === '极旺')) bad.push('官鬼旺相（病情沉重）');
+                if (gui.some(y => y.kongPo.isKong)) bad.push('官鬼逢空（有疾难愈）');
+                break;
+            }
+            case 'exam':
+                if (has('官鬼', y => y.isChanging && y.strength >= 5)) bad.push('官鬼旺动克世（有压力）');
+                if (has('父母', y => y.isChanging)) good.push('父母爻发动');
+                break;
+            case 'house': {
+                const two = yaos.find(y => y.position === 2);
+                if (two && two.wangShuai.overall !== '极衰' && two.wangShuai.overall !== '衰') good.push('二爻（宅位）得地');
+                break;
+            }
+            case 'travel':
+                if (yaos.some(y => y.liuShen === '玄武' && y.shiYing === '世')) bad.push('玄武临世（路途不宁）');
+                if (yaos.some(y => y.liuShen === '白虎' && y.shiYing === '世')) bad.push('白虎临世（道路之险）');
+                break;
+            case 'children':
+                if (has('官鬼', y => y.isChanging && y.strength >= 5)) bad.push('官鬼旺动克子孙（子女有灾）');
+                break;
+            case 'legal':
+                if (has('朱雀', y => y.shiYing === '世')) bad.push('朱雀临世（口舌是非）');
+                if (has('父母', y => y.wangShuai.overall === '旺' || y.wangShuai.overall === '极旺')) good.push('父母旺相（文书有力）');
+                break;
+            case 'lost':
+                if (has('妻财', y => y.isChanging)) good.push('财爻发动');
+                if (has('玄武', y => y.liuQin === '妻财')) good.push('玄武临财爻（失于阴私之处）');
+                break;
+            case 'others':
+                break;
+        }
+        return { good, bad };
     }
 
     /**
@@ -844,9 +1290,6 @@ class JieGuaEngine {
             advice += '🔍 用神伏藏：事情尚未明朗、真相未现，宜耐心探明、勿轻信表面信息，待冲开之时方见分晓。\n';
         }
 
-        // 忌神发动
-        const jiYaos = [];
-        advice += '';
         if (changing.hasChanging) {
             const pos = changing.positions;
             if (pos.length === 1) advice += '🔮 独发之爻为关键：细细体会该爻所主之人事、所在方位与所应之期。\n';

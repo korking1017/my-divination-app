@@ -287,6 +287,37 @@
             display: flex; align-items: center; gap: 8px;
         }
         .interpretation-item p { line-height: 1.85; color: var(--dark); white-space: pre-line; font-size: 0.93rem; }
+
+        /* 分析结论块 */
+        .jl-conclusion {
+            margin: 12px 0 6px; padding: 10px 12px;
+            background: linear-gradient(135deg, rgba(139,69,19,0.10), rgba(210,105,30,0.06));
+            border-left: 4px solid var(--secondary);
+            border-radius: 8px;
+            line-height: 1.85; font-size: 0.93rem; color: var(--dark);
+            white-space: normal;
+        }
+        .jl-conclusion-label {
+            display: inline-block; margin-right: 8px; padding: 1px 9px;
+            background: var(--secondary); color: #fff; border-radius: 10px;
+            font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+        }
+        /* 依据（典籍引证）块 */
+        .jl-basis {
+            margin: 4px 0 12px; padding: 8px 12px;
+            background: rgba(0,0,0,0.03);
+            border-left: 3px dashed var(--gray);
+            border-radius: 6px;
+            line-height: 1.8; font-size: 0.85rem; color: var(--gray);
+            white-space: normal;
+        }
+        .jl-basis-label {
+            display: inline-block; margin-right: 8px; padding: 1px 8px;
+            background: var(--gray); color: #fff; border-radius: 10px;
+            font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+        }
+        .jl-cite { margin: 4px 0; padding-left: 2px; }
+        .jl-heading { font-weight: 700; color: var(--primary-dark); }
         .verdict-badge {
             display: inline-block; padding: 5px 16px; border-radius: 20px;
             font-size: 1rem; font-weight: 700; color: white; margin-bottom: 8px;
@@ -587,6 +618,7 @@
     <script src="solar-terms.js"></script>
     <script src="ganzhi.js"></script>
     <script src="hexagram-data.js"></script>
+    <script src="classics.js"></script>
     <script src="paigua.js"></script>
     <script src="jiegua.js"></script>
     <script src="app.js"></script>

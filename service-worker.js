@@ -1,4 +1,4 @@
-const CACHE_NAME = 'liuyao-v3.0.0';
+const CACHE_NAME = 'liuyao-v3.1.0';
 const urlsToCache = [
     './',
     './index.html',
@@ -6,6 +6,7 @@ const urlsToCache = [
     './solar-terms.js',
     './ganzhi.js',
     './hexagram-data.js',
+    './classics.js',
     './paigua.js',
     './jiegua.js',
     './app.js'

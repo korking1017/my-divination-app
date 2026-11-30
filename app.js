@@ -783,6 +783,64 @@ class LiuYaoApp {
     }
 
     /**
+     * HTML 转义
+     */
+    escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * 将分析文本渲染为 HTML：突出「结论」与「依据（引证）」两块
+     */
+    formatAnalysis(text) {
+        if (!text) return '';
+        const lines = String(text).split('\n');
+        let html = '';
+        let mode = 'body';
+
+        const closeBlock = () => {
+            if (mode === 'conclusion' || mode === 'basis') html += '</div>';
+            mode = 'body';
+        };
+
+        for (const raw of lines) {
+            const line = raw.trim();
+            if (line.startsWith('【结论】')) {
+                closeBlock();
+                mode = 'conclusion';
+                html += `<div class="jl-conclusion"><span class="jl-conclusion-label">结论</span>${this.escapeHtml(line.replace(/^【结论】/, ''))}</div>`;
+                continue;
+            }
+            if (line.startsWith('【依据】')) {
+                closeBlock();
+                mode = 'basis';
+                html += '<div class="jl-basis"><span class="jl-basis-label">依据</span>';
+                continue;
+            }
+            if (mode === 'basis') {
+                if (line) {
+                    html += `<div class="jl-cite">${this.escapeHtml(line.replace(/^[·•]\s*/, ''))}</div>`;
+                } else {
+                    closeBlock();
+                }
+                continue;
+            }
+            if (line.startsWith('【')) {
+                closeBlock();
+                html += `<span class="jl-heading">${this.escapeHtml(line)}</span><br>`;
+                continue;
+            }
+            html += this.escapeHtml(line) + '<br>';
+        }
+        closeBlock();
+        return html;
+    }
+
+    /**
      * 显示完整解卦
      */
     displayInterpretation() {
@@ -809,7 +867,7 @@ class LiuYaoApp {
             html += `
                 <div class="interpretation-item">
                     <h4>🎯 用神分析 <span style="font-size:0.8rem;font-weight:400;color:var(--gray);">${jr.yongShenType}</span></h4>
-                    <p>${jr.yongShen.replace(/\n/g, '<br>')}</p>
+                    <p>${this.formatAnalysis(jr.yongShen)}</p>
                 </div>
             `;
         }
@@ -818,7 +876,7 @@ class LiuYaoApp {
         html += `
             <div class="interpretation-item">
                 <h4>🔄 动爻分析</h4>
-                <p>${(jr.changingYaos || '无动爻').replace(/\n/g, '<br>')}</p>
+                <p>${this.formatAnalysis(jr.changingYaos || '无动爻')}</p>
             </div>
         `;
 
@@ -827,7 +885,7 @@ class LiuYaoApp {
             html += `
                 <div class="interpretation-item">
                     <h4>⚖️ 世应关系</h4>
-                    <p>${jr.shiYing.replace(/\n/g, '<br>')}</p>
+                    <p>${this.formatAnalysis(jr.shiYing)}</p>
                 </div>
             `;
         }
@@ -837,7 +895,7 @@ class LiuYaoApp {
             html += `
                 <div class="interpretation-item">
                     <h4>🫥 伏神</h4>
-                    <p>${jr.fuShen.replace(/\n/g, '<br>')}</p>
+                    <p>${this.formatAnalysis(jr.fuShen)}</p>
                 </div>
             `;
         }
@@ -847,7 +905,7 @@ class LiuYaoApp {
             html += `
                 <div class="interpretation-item">
                     <h4>🔗 三合局 / 六合</h4>
-                    <p>${jr.heJu.replace(/\n/g, '<br>')}</p>
+                    <p>${this.formatAnalysis(jr.heJu)}</p>
                 </div>
             `;
         }
@@ -857,7 +915,7 @@ class LiuYaoApp {
             html += `
                 <div class="interpretation-item">
                     <h4>🜁 五行分布</h4>
-                    <p>${jr.wuXing.replace(/\n/g, '<br>')}</p>
+                    <p>${this.formatAnalysis(jr.wuXing)}</p>
                 </div>
             `;
         }
@@ -867,7 +925,7 @@ class LiuYaoApp {
             html += `
                 <div class="interpretation-item">
                     <h4>📅 应期推算</h4>
-                    <p>${jr.yingQi.replace(/\n/g, '<br>')}</p>
+                    <p>${this.formatAnalysis(jr.yingQi)}</p>
                 </div>
             `;
         }
@@ -877,7 +935,7 @@ class LiuYaoApp {
             html += `
                 <div class="interpretation-item">
                     <h4>📜 综合断语</h4>
-                    <p>${jr.verdict.replace(/\n/g, '<br>')}</p>
+                    <p>${this.formatAnalysis(jr.verdict)}</p>
                 </div>
             `;
         }
